@@ -139,10 +139,13 @@
       $$A = \dot{R} R^T = \begin{bmatrix} 0 & -\omega_z & \omega_y \\ \omega_z & 0 & -\omega_x \\ -\omega_y & \omega_x & 0 \end{bmatrix} \equiv [\omega]_\times \quad\Longrightarrow\quad \dot{R} = [\omega]_\times R$$
     </div>
     <p>
-      最后把 $\dot{R} = [\omega]_\times R$ 代回 $\dot{x} = \dot{p} + \dot{R} X$（记 $r = R X$，并利用 $\omega \times r = -[r]_\times \omega$），就在“刚体不变形”约束下直接得到了 $3\times 6$ 雅可比矩阵 $J(q;\, X)$：
+      最后把 $\dot{R} = [\omega]_\times R$ 代回 $\dot{x} = \dot{p} + \dot{R} X$（记 $r = R X$，并利用 $\omega \times r = -[r]_\times \omega$）。因为 $q = (p, R)$ 里的 $R$ 有 9 个数，但经过刚体不变形约束压缩后，刚体整体的独立速度恰好只有 <strong>6 个数</strong>（3 维平移速度 $\dot{p}$ 与 3 维角速度 $\omega$），我们把这 6 个数纵向拼成一个 6 维列向量记作 $v \equiv \begin{bmatrix}\dot{p} \\ \omega\end{bmatrix} \in \mathbb{R}^6$，于是每个物质点的三维欧式速度 $\dot{x}_i$ 就可以写成矩阵乘法：
     </p>
     <div class="math-card highlight">
       $$\dot{x}_i = \dot{p} + \omega \times r_i = \underbrace{\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}}_{J_i \in \mathbb{R}^{3\times 6}} \underbrace{\begin{bmatrix} \dot{p} \\ \omega \end{bmatrix}}_{v \in \mathbb{R}^6}, \qquad J_i^T = \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}$$
+      <div class="math-note">
+        注意区分符号：<strong>$\dot{x}_i \in \mathbb{R}^3$</strong> 是第 $i$ 个物质点在欧式空间里的三维线速度（包含 $\omega \times r_i$）；<strong>$v = [\dot{p}^T,\; \omega^T]^T \in \mathbb{R}^6$</strong> 是整块刚体的 6 维独立速度向量（它扮演的就是一般系统里 $\dot{q}$ 的角色）。
+      </div>
     </div>
 
     <div class="demo-card">
@@ -210,6 +213,9 @@
     </p>
     <div class="math-card highlight">
       $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \dot{v}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i v}$$
+      <div class="math-note">
+        其中 $\dot{v} = \begin{bmatrix}\ddot{p} \\ \dot{\omega}\end{bmatrix} \in \mathbb{R}^6$ 是刚体 6 维速度向量 $v$ 的时间导数；而 $\dot{J}_i = \begin{bmatrix}0 & -[\dot{r}_i]_\times\end{bmatrix}$，因此 $\dot{J}_i v = -[\dot{r}_i]_\times \omega = \omega \times \dot{r}_i = \omega \times (\omega \times r_i)$。
+      </div>
     </div>
     <p>
       这一步求导立刻揭示了一个关键的几何现象：哪怕刚体本身没有任何加速（$\ddot{p} = 0,\; \dot{\omega} = 0$），只要它正在旋转，物质点在平直空间里依然拥有真实的加速度 <span class="tag-c">$\dot{J}_i v = \omega \times (\omega \times r_i)$</span>。
