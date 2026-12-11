@@ -9,6 +9,7 @@
   <script defer src="../../vendor/katex/katex.min.js"></script>
   <script defer src="../../vendor/katex/auto-render.min.js"></script>
   <script defer src="detail.js"></script>
+  <script defer src="../sympy-runner.js"></script>
 </head>
 <body>
 
@@ -16,10 +17,10 @@
   <div class="topbar-inner">
     <a class="back-link" href="../">← 返回主教程</a>
     <div class="nav-links">
-      <a href="#s1">1. 寻找自由度编码 q</a>
-      <a href="#s2">2. 保距下的 q̇</a>
-      <a href="#s3">3. 欧式加速度与 q̈</a>
-      <a href="#s4">4. 求解 q̈ 的展开</a>
+      <a href="#s1">1. 定义编码 q</a>
+      <a href="#s2">2. 一阶映射与 q̇</a>
+      <a href="#s3">3. 连续时间与 q̈</a>
+      <a href="#s4">4. 动力学结果与自动求导</a>
       <a href="#s5">5. 离散优化与 Hessian</a>
     </div>
   </div>
@@ -29,44 +30,58 @@
 
   <header class="hero">
     <span class="eyebrow">主教程第 2 章 · 配套细节子页面</span>
-    <h1>拆开纯单刚体的黑盒：<br>从“保距约束”出发寻找编码 $q$ 与映射 $x(q;\, X)$</h1>
+    <h1>拆开纯单刚体的黑盒：<br>人只定义编码 $q$ 与映射 $x(q;\, X)$，求导全部交给机器</h1>
     <p class="hero-lead">
-      在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>的 $x = x(q;\, X)$ 思想指导下，研究单刚体的第一步不是背力学公式，而是回答一个更根本的编码问题：
-      <strong>刚体唯一的约束只有“任意两点距离不变”——那究竟什么东西确定以后，一整块三维刚体的全部状态就被唯一决定了？</strong>
-      整页的核心变量始终只有一个：自由度编码 $q$；其余所有出现的概念，都只是对 $q$ 及其变化率的解释。
+      在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>的第一性视角下，这一页<strong>彻底跳过所有手工代数推导</strong>。
+      每一节只回答三个属于人的核心问题：<strong>① 我的目标是什么？ ② 现在缺少什么？ ③ 所以我决定怎么设计？</strong>
+      一旦编码规则与前向映射写清，所有一阶/二阶求导与矩阵展开直接交给机器（页面内置可在浏览器运行的 SymPy 验证台），我们只看结果与几何直觉。
     </p>
   </header>
 
   <!-- SECTION 1 -->
   <section class="chapter" id="s1">
     <div class="chapter-num">Detail 01</div>
-    <h2>寻找编码 $q$：什么确定以后，三维刚体的全部状态就被唯一决定了？</h2>
-    <p>
-      设单刚体的 <strong>Rest Shape</strong> 为 $\Omega_0 \subset \mathbb{R}^3$，其中每个 $X \in \Omega_0$ 互不重叠地唯一标识一个物质点。
-      “刚体”的全部定义只有一条几何约束——<strong>保距</strong>：无论怎么运动，任意两个物质点 $X_1, X_2 \in \Omega_0$ 之间的欧式距离永远不变：
-    </p>
-    <div class="math-card">
-      $$\|x(q;\, X_1) - x(q;\, X_2)\| = \|X_1 - X_2\| \qquad (\forall\, X_1, X_2 \in \Omega_0)$$
+    <h2>定义编码 $q$：什么确定以后，三维刚体的全部状态就被唯一决定了？</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">写出单刚体的前向映射 $x = x(q;\, X)$，把任意物质点 $X \in \Omega_0$ 送到欧式空间。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">刚体唯一的约束是<strong>保距</strong>。我们缺少一组最精简、无奇点的编码 $q$（以及它的局部更新规则）来唯一锁死姿态。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">在保距约束下数出 $3+2+1=6$ 个自由度，用 $q=(p, R)$ 编码全局状态，并用指数映射定义保距局部微扰 $\delta q$。</div>
+      </div>
     </div>
+
     <p>
-      在保距约束下，需要几个独立数字就能把整块三维刚体在空间里彻底钉死？一步步数清楚：
+      在保距约束 $\|x(q;\, X_1) - x(q;\, X_2)\| = \|X_1 - X_2\|$ 下，钉死一块三维刚体恰好需要 $3 + 2 + 1 = \mathbf{6}$ 个独立自由度：
     </p>
     <ol>
-      <li><strong>定参考点位置（3 个自由度）</strong>：先把刚体上某一个参考点（例如 $X = 0$）放到三维空间位置 $p \in \mathbb{R}^3$。此时刚体不能再平移，但还能绕 $p$ 任意转动；</li>
-      <li><strong>定第一根基准轴（2 个自由度）</strong>：在刚体上选一根固定单位轴 $e_1$，确定它此刻指向三维单位球面上的哪个方向（球面是 2 维的）；</li>
-      <li><strong>定第二根基准轴（1 个自由度）</strong>：刚体还能绕 $e_1$ 自转，再选一根垂直于 $e_1$ 的单位轴 $e_2$，它只能落在垂直于 $e_1$ 的单位圆上（圆周是 1 维的）；</li>
-      <li><strong>第三根轴自动锁死（0 个自由度）</strong>：因为保距且不发生镜像翻转，第三根单位轴 $e_3 = e_1 \times e_2$ 已被唯一决定，刚体上每一个物质点 $X$ 的位置随之全部锁定！</li>
+      <li><strong>参考点位置（3 维）</strong>：把参考点 $X = 0$ 放到 $p \in \mathbb{R}^3$；</li>
+      <li><strong>第一根基准轴（2 维）</strong>：在单位球面上选定单位轴 $e_1$ 的指向；</li>
+      <li><strong>第二根基准轴（1 维）</strong>：在垂直于 $e_1$ 的单位圆上选定 $e_2$（$e_3 = e_1 \times e_2$ 随之自动锁死）。</li>
     </ol>
     <p>
-      把这三根互相垂直的单位轴按列排成一个 $3\times 3$ 矩阵 $R = [e_1,\; e_2,\; e_3]$（因为轴长均为 1 且两两垂直，它恰好满足正交条件 $R^T R = I_3,\; \det R = 1$）。
-      于是，$3 + 2 + 1 = \mathbf{6}$ 个自由度的刚体状态被完整编码为 $q = (p, R)$，而从编码 $q$ 到任意物质点 $X$ 的欧式映射就是：
+      把三根互相垂直的单位轴拼成正交矩阵 $R = [e_1,\; e_2,\; e_3]$（满足 $R^T R = I_3,\; \det R = 1$），状态编码与前向映射就是：
     </p>
     <div class="math-card highlight">
-      $$q = (p, R), \qquad x(q;\, X) = p + R X \in \mathbb{R}^3 \qquad (R^T R = I_3,\;\det R = 1)$$
+      $$q = (p, R), \qquad x(q;\, X) = p + R X \in \mathbb{R}^3$$
       <div class="math-note">
-        <strong>为什么用 $3\times 3$ 矩阵 $R$（或 4 维单位四元数）而不是直接用 3 个角度来编码旋转？</strong>
-        因为三维旋转空间本身是弯曲闭合的，任意 3 个全局实数坐标都会在某个姿态出现奇点（万向锁）；用 $R$（9 个数附带 $R^T R = I_3$）是零奇点、且让 $x(q;\, X) = p + R X$ 保持最简洁线性形式的标准编码。无论底层存成矩阵还是四元数，它编码的始终是那 3 个旋转自由度。如果把参考点钉死在原点（定点陀螺），只需从 $q$ 中删掉 $p$，编码立刻缩成 $q = R$（3 维）。
+        <strong>为什么用矩阵 $R$（或单位四元数）而不是 3 个角度来编码旋转？</strong>
+        因为三维旋转空间是弯曲闭合的，任何 3 个全局实数坐标都会在特定姿态出现奇点（万向锁）；$R$ 零奇点且让 $x(q;\, X) = p + R X$ 保持最简洁的线性形式。若是定点陀螺，只需从 $q$ 中删掉 $p$，编码立刻缩成 3 维。
       </div>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">交给自动求导之前的最后一行人工定义：局部保距更新（Retraction）</span>
+      因为 $R$ 必须始终留在正交矩阵集合上，不能直接对它的 9 个分量各自求偏导。人只需要再规定一件事——如何在不破坏保距的前提下，用 6 个无冗余小量 $\delta q = [\delta p^T,\; \delta\theta^T]^T \in \mathbb{R}^6$ 微微扰动当前状态（其中 $[\delta\theta]_\times v \equiv \delta\theta \times v$）：
+      $$p(\delta p) = p + \delta p, \qquad R(\delta\theta) = \exp([\delta\theta]_\times)\, R \quad\Longrightarrow\quad x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times)\, R X$$
+      <strong>写完这一行，人类对“刚体几何”的全部定义已经结束。</strong>后面的 $J$、$\dot{J}\dot{q}$、$M$、$\omega\times(I_w\omega)$ 乃至离散牛顿 Hessian，全部交给机器对 $x(\delta q;\, X)$ 在 $\delta q = 0$ 处自动求导即可！
     </div>
 
     <div class="demo-card">
@@ -118,53 +133,30 @@
   <!-- SECTION 2 -->
   <section class="chapter" id="s2">
     <div class="chapter-num">Detail 02</div>
-    <h2>一阶求导：由 $\dot{x} = J(q;\, X)\,\dot{q}$ 展开单刚体的 $\dot{q}$ 与 $J$</h2>
-    <p>
-      在 $x = x(q;\, X)$ 的统一框架下，任意系统的一阶速度关系永远第一性地写成：
-    </p>
-    <div class="math-card highlight">
-      $$\dot{x}(q, \dot{q};\, X) = J(q;\, X)\,\dot{q}$$
-    </div>
-    <p>
-      本节的唯一目标，就是在刚体唯一的<strong>保距约束</strong>下，把上面这条抽象公式里的<strong>无冗余速度编码 $\dot{q}$</strong> 与<strong>线性映射 $J(q;\, X)$</strong> 具体展开出来。
-      对单刚体映射 $x(q;\, X) = p + R X$，记任两物质点的参考差向量 $\Delta X = X_1 - X_2$ 与当前差向量 $\Delta x = R\,\Delta X$：
-    </p>
-    <div class="math-card">
-      $$x(q;\, X) = p + R X, \qquad \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
-      <div class="math-note">
-        左侧是状态编码到欧式空间的映射，右侧是刚体唯一的保距约束。
+    <h2>一阶映射：拿到保距下的 $\dot{q}$ 与 $J(q;\, X)$</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">建立统一框架的一阶接口 $\dot{x} = J(q;\, X)\,\dot{q}$，把自由度变化率映射成欧式速度、把外力拉回自由度空间。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">保距下的 6 维无冗余速度编码 $\dot{q}$，以及对应的 $3\times 6$ 导数矩阵 $J(q;\, X)$。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">跳过手推 $R^T R=I$ 求导——直接把 Detail 01 的 $x(\delta q;\, X)$ 交给机器对 $\delta q$ 求一次导，拿结果就用。</div>
       </div>
     </div>
+
     <p>
-      把映射和保距约束联立求导：
-    </p>
-    <ol>
-      <li>对 $\Delta x = R\,\Delta X$ 求导，并用 $\Delta X = R^T \Delta x$ 换回当前空间向量，记 $A \equiv \dot{R} R^T$：
-        $$\Delta\dot{x} = \dot{R}\,\Delta X = \underbrace{\big(\dot{R} R^T\big)}_{A}\,\Delta x$$
-      </li>
-      <li>对保距约束 $\|\Delta x(t)\|^2 = \text{const}$ 求导，代入 $\Delta\dot{x} = A\,\Delta x$：
-        $$\frac{d}{dt}\|\Delta x\|^2 = 2\,\Delta x^T \Delta\dot{x} = 2\,\Delta x^T A\,\Delta x = 0 \qquad (\forall\,\Delta x \in \mathbb{R}^3)$$
-      </li>
-    </ol>
-    <div class="math-card">
-      $$\Delta x^T A\,\Delta x = 0 \;\;(\forall\,\Delta x \in \mathbb{R}^3) \quad\Longleftrightarrow\quad A^T = -A$$
-      <div class="math-note">
-        （等价地，对矩阵保距约束 $R(t) R(t)^T = I_3$ 直接用乘积法则求导，也一步得到 $\dot{R} R^T + (\dot{R} R^T)^T = 0 \iff A^T = -A$。）
-      </div>
-    </div>
-    <p>
-      保距约束把 $\dot{R}$ 的 9 个数压回了原本的 <strong>3 个独立自由度</strong>：任何 $3\times 3$ 反对称矩阵（$A^T = -A$）只能由 3 个独立数字 $(\omega_x, \omega_y, \omega_z)$ 决定，记作 $[\omega]_\times$（满足 $[\omega]_\times r = \omega \times r = -[r]_\times \omega$）：
-    </p>
-    <div class="math-card">
-      $$A = \dot{R} R^T = \begin{bmatrix} 0 & -\omega_z & \omega_y \\ \omega_z & 0 & -\omega_x \\ -\omega_y & \omega_x & 0 \end{bmatrix} \equiv [\omega]_\times \quad\Longrightarrow\quad \dot{R} = [\omega]_\times R$$
-    </div>
-    <p>
-      由此，我们直接读出单刚体状态 $q = (p, R)$ 的 <strong>6 维无冗余速度编码 $\dot{q}$</strong> 与<strong>映射矩阵 $J(q;\, X)$</strong>（记 $r = R X$）：
+      把 $x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times) r$（记 $r = R X$）交给自动求导在 $\delta q = 0$ 处求一阶导，直接得到无冗余 6 维速度编码 $\dot{q}$ 与线性映射矩阵 $J(q;\, X)$（见 <a href="#s4" style="color:var(--c-x); font-weight:600; text-decoration:none;">Detail 04 的在线 SymPy 验证台</a>）：
     </p>
     <div class="math-card highlight">
-      $$\dot{q} \equiv \begin{bmatrix} \dot{p} \\ \omega \end{bmatrix} \in \mathbb{R}^6, \qquad J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}, \qquad J(q;\, X)^T = \begin{bmatrix} I_3 \\ [r]_\times \end{bmatrix}$$
+      $$\dot{x} = J(q;\, X)\,\dot{q}, \qquad \dot{q} \equiv \begin{bmatrix} \dot{p} \\ \omega \end{bmatrix} \in \mathbb{R}^6, \qquad J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}, \qquad J^T = \begin{bmatrix} I_3 \\ [r]_\times \end{bmatrix}$$
       <div class="math-note">
-        把这对展开结果代回第一性公式 $\dot{x} = J(q;\, X)\,\dot{q}$ 乘开，就得到了熟悉的分量形式 $\dot{x} = \dot{p} - [r]_\times \omega = \dot{p} + \omega \times r$。它不是起点，只是 $J\dot{q}$ 在单刚体编码下的具体展开。
+        <strong>直接使用这个结果：</strong>前推 $J\dot{q} = \dot{p} + \omega\times r$ 给出刚体上每个点的 3D 速度；反向拉回 $J^T f = [f^T,\; (r\times f)^T]^T$ 自动把欧式外力汇总成平移合力与旋转合力矩。
       </div>
     </div>
 
@@ -222,29 +214,29 @@
   <!-- SECTION 3 -->
   <section class="chapter" id="s3">
     <div class="chapter-num">Detail 03</div>
-    <h2>二阶求导：由 $\ddot{x} = J\ddot{q} + \dot{J}\dot{q}$ 直接对矩阵 $J$ 求导展开</h2>
-    <p>
-      要预测状态 $q(t)$ 在受力后如何演化，就需要解出自由度加速度 $\ddot{q} = [\ddot{p}^T,\; \dot{\omega}^T]^T \in \mathbb{R}^6$。
-      按主教程第 1 章的<strong>欧式距离最短原则</strong>，系统会选出一个 $\ddot{q}$，使它对应的欧式加速度 $\ddot{x}$ 离无约束自由加速度 $a^{\text{free}} = f / m$ 的质量加权欧氏距离最近。
-    </p>
-    <p>
-      同样从第一性公式出发——直接对 $\dot{x} = J(q;\, X)\,\dot{q}$ 用一次乘积法则：
-    </p>
-    <div class="math-card highlight">
-      $$\ddot{x} = \frac{d}{dt}\big(J(q;\, X)\,\dot{q}\big) = J(q;\, X)\,\ddot{q} \;+\; \dot{J}(q, \dot{q};\, X)\,\dot{q}$$
-    </div>
-    <p>
-      现在把上一节已经展开好的 $J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix}$ 直接对时间求导，立刻拿到 $\dot{J}$，再乘上 $\dot{q} = [\dot{p}^T,\; \omega^T]^T$（利用 $\dot{r} = \omega \times r$）：
-    </p>
-    <div class="math-card">
-      $$\dot{J}(q, \dot{q};\, X) = \begin{bmatrix} 0 & -[\dot{r}]_\times \end{bmatrix} \quad\Longrightarrow\quad \dot{J}\dot{q} = -[\dot{r}]_\times \omega = \omega \times \dot{r} = \omega \times (\omega \times r)$$
-      <div class="math-note">
-        全程都是对矩阵 $J$ 的直接求导与矩阵乘法：切向项 $J\ddot{q} = \ddot{p} + \dot{\omega}\times r$，弯曲项 $\dot{J}\dot{q} = \omega \times (\omega \times r)$。
+    <h2>连续时间演化：拿到欧式加速度 $\ddot{x} = J\ddot{q} + \dot{J}\dot{q}$</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">若用连续时间积分（如 RK4）预测运动，需要把 $\ddot{x}$ 代入欧式距离最短原则，解出自由度加速度 $\ddot{q}$。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">$J(q;\, X)$ 随姿态旋转而变化，所以 $\ddot{x} = J\ddot{q} + \dot{J}\dot{q}$ 多出一个二阶弯曲项 $\dot{J}\dot{q}$。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">不手算矩阵导数——把 $J$ 交给机器对时间再求一次导，直接拿到 $\dot{J}\dot{q}$ 并看清它的三维几何方向。</div>
       </div>
     </div>
-    <p>
-      从 $\dot{J}\dot{q} = \omega \times (\omega \times r)$ 一眼就能看出 $q \mapsto x(q;\, X)$ 的<strong>三维弯曲几何</strong>：哪怕 $\ddot{q} = 0$，只要姿态在旋转，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>而非原点 $O$（只要 $\omega \cdot r \neq 0$）——因此 <span class="tag-c">$\dot{J}\dot{q}$</span> 指向转轴而非原点，与 $r$ 不共线，从而 $r \times (\dot{J}\dot{q}) \neq 0$。
-    </p>
+
+    <div class="math-card highlight">
+      $$\ddot{x} = J(q;\, X)\,\ddot{q} \;+\; \dot{J}(q, \dot{q};\, X)\,\dot{q}, \qquad \dot{J}\dot{q} = \omega \times (\omega \times r)$$
+      <div class="math-note">
+        <strong>只需记住这个几何直觉：</strong>哪怕 $\ddot{q} = 0$，只要姿态在旋转，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>而非原点 $O$（只要 $\omega \cdot r \neq 0$）——因此 <span class="tag-c">$\dot{J}\dot{q}$</span> 指向转轴而非原点，从而 $r \times (\dot{J}\dot{q}) \neq 0$，这就是三维刚体自由旋转翻转的几何来源。
+      </div>
+    </div>
 
     <div class="demo-card">
       <div class="demo-header">
@@ -283,58 +275,80 @@
   <!-- SECTION 4 -->
   <section class="chapter" id="s4">
     <div class="chapter-num">Detail 04</div>
-    <h2>求解 $\ddot{q}$：代入欧式最小距离原则并展开，看看惯量与翻转项从哪来</h2>
-    <p>
-      把上一节算出的允许加速度 $\ddot{x}_i(\ddot{q}) = J_i \ddot{q} + \dot{J}_i \dot{q}$ 直接代入欧式距离最短原则（质量加权最小二乘），求最优自由度加速度 $\ddot{q}^*$：
-    </p>
-    <div class="math-card">
-      $$\ddot{q}^* = \arg\min_{\ddot{q} \in \mathbb{R}^6} \;\frac{1}{2}\sum_{i=1}^N m_i \left\| J_i \ddot{q} + \dot{J}_i \dot{q} - \frac{f_i}{m_i} \right\|^2 \quad\Longleftrightarrow\quad \big(J^T W J\big)\ddot{q} + J^T W(\dot{J}\dot{q}) = J^T f$$
-      <div class="math-note">
-        对二次函数关于 $\ddot{q}$ 求梯度并令其等于 $0$，一步直接回到主教程的统一投影方程。
-      </div>
-    </div>
-    <p>
-      下面把单刚体的 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i \dot{q} = \omega\times(\omega\times r_i)$ 直接乘开（选参考点 $p$ 在质心处，使 $\sum m_i r_i = 0$）：
-    </p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>抽象项</th><th>代入单刚体 $J_i$ 求和</th><th>展开结果（对自由度 $q$ 的物理诠释）</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>$J^T W J$</strong></td>
-            <td>$\sum m_i \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}$</td>
-            <td>$\begin{bmatrix} m I_3 & 0 \\ 0 & I_w \end{bmatrix}$，其中 $I_w = \sum m_i(\|r_i\|^2 I_3 - r_i r_i^T) = R I_0 R^T$</td>
-          </tr>
-          <tr>
-            <td><strong>$J^T W(\dot{J}\dot{q})$</strong></td>
-            <td>$\sum m_i \begin{bmatrix} \omega\times(\omega\times r_i) \\ r_i \times (\omega\times(\omega\times r_i)) \end{bmatrix}$</td>
-            <td>$\begin{bmatrix} 0 \\ \omega \times (I_w \omega) \end{bmatrix}$（见下方 2 行初等验证）</td>
-          </tr>
-          <tr>
-            <td><strong>$J^T f$</strong></td>
-            <td>$\sum \begin{bmatrix} f_i \\ r_i \times f_i \end{bmatrix}$</td>
-            <td>$\begin{bmatrix} F_{\text{net}} \\ \tau_{\text{net}} \end{bmatrix}$（外力在 $q$ 的平移与旋转自由度上的投影）</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <h2>连续时间动力学结果：直接让 SymPy 把 $J$、$\dot{J}\dot{q}$、$I_w$ 与翻转项全算出来</h2>
 
-    <div class="proof-box">
-      <strong>2 行向量三重积恒等式验证 $\sum m_i\, r_i\times(\omega\times(\omega\times r_i)) = \omega\times(I_w\omega)$：</strong>
-      <ol>
-        <li>用 $a\times(b\times c) = (a\cdot c)b - (a\cdot b)c$，得 $\omega\times(\omega\times r_i) = (\omega\cdot r_i)\omega - \|\omega\|^2 r_i$。左叉乘 $r_i$（$r_i\times r_i = 0$）：
-          $$r_i \times (\omega\times(\omega\times r_i)) = (\omega\cdot r_i)(r_i\times\omega) = -(\omega\cdot r_i)(\omega\times r_i)$$
-        </li>
-        <li>对 $I_w\omega = \sum m_i(\|r_i\|^2\omega - (\omega\cdot r_i)r_i)$ 左叉乘 $\omega$（$\omega\times\omega = 0$），立刻得到完全相同的 $-\sum m_i(\omega\cdot r_i)(\omega\times r_i)$。</li>
-      </ol>
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">把欧式距离最短原则的统一投影方程 $(J^T W J)\ddot{q} + J^T W(\dot{J}\dot{q}) = J^T f$ 实例化到单刚体。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">上面三个矩阵块在质心参考系（$\sum m_i r_i = 0$）下的具体展开结果。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">跳过全部向量三重积手算，直接让机器做矩阵乘法与化简，只读取最终的 6 维分块方程。</div>
+      </div>
     </div>
 
     <div class="math-card highlight">
-      $$m\ddot{p} = F_{\text{net}}, \qquad I_w \dot{\omega} + \omega \times (I_w \omega) = \tau_{\text{net}}$$
+      $$\begin{bmatrix} m I_3 & 0 \\ 0 & I_w \end{bmatrix}\begin{bmatrix} \ddot{p} \\ \dot{\omega} \end{bmatrix} + \begin{bmatrix} 0 \\ \omega \times (I_w \omega) \end{bmatrix} = \begin{bmatrix} F_{\text{net}} \\ \tau_{\text{net}} \end{bmatrix}
+      \qquad\Longleftrightarrow\qquad
+      m\ddot{p} = F_{\text{net}}, \quad I_w \dot{\omega} + \omega \times (I_w \omega) = \tau_{\text{net}}$$
       <div class="math-note">
-        经典刚体动力学方程并不是独立公理——它只是核心自由度编码 $q = (p, R)$ 的演化方程在质心参考系下的分块展开。
+        其中 $I_w = \sum m_i(\|r_i\|^2 I_3 - r_i r_i^T) = R I_0 R^T$ 是旋转块上的欧式惯性投影。经典刚体动力学方程不是独立公理——它只是人写下 $x(\delta q;\, X)$ 之后，机器做完自动求导和矩阵乘法吐出的现成结果。
+      </div>
+    </div>
+
+    <div class="sympy-card" id="sympy-srb-cont">
+      <div class="sympy-header">
+        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 1</span> 人只写 2 行 $x(\delta q;\, X)$，机器一键算出 Detail 02–04 全部结果</div>
+        <div class="sympy-actions">
+          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
+          <button class="sympy-btn sympy-reset">↺ 重置</button>
+          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+        </div>
+      </div>
+      <textarea class="sympy-code" spellcheck="false">import sympy as sp
+
+def skew(v):
+    return sp.Matrix([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+m = sp.symbols("m", positive=True)
+r = sp.Matrix(sp.symbols("r_x r_y r_z", real=True))
+dp = sp.Matrix(sp.symbols("dp_x dp_y dp_z", real=True))
+dth = sp.Matrix(sp.symbols("dth_x dth_y dth_z", real=True))
+w = sp.Matrix(sp.symbols(r"\omega_x \omega_y \omega_z", real=True))
+dq = sp.Matrix.vstack(dp, dth)
+zero = {s: 0 for s in dq}
+
+# [Human input] ONLY the local non-deformation map x(dq; X) (2nd-order exact at dq=0)
+S = skew(dth)
+x_pert = dp + (sp.eye(3) + S + sp.Rational(1, 2) * S * S) * r
+
+# [Machine work] Everything below is 100% automatic differentiation & algebra
+J = sp.simplify(x_pert.jacobian(dq).subs(zero))
+qdot = sp.Matrix.vstack(sp.zeros(3, 1), w)
+Jdot_qdot = sp.simplify((J * qdot).jacobian(r) * w.cross(r))
+I_w = sp.simplify(m * J[:, 3:].T * J[:, 3:])
+diff_gyro = sp.simplify(m * J[:, 3:].T * Jdot_qdot - w.cross(I_w * w))
+
+OUT = [
+    (r"J(q;\,X)", J),
+    (r"\dot{J}\dot{q} - \omega\times(\omega\times r)", sp.simplify(Jdot_qdot - w.cross(w.cross(r)))),
+    (r"I_w", I_w),
+    (r"J_{\text{rot}}^T (m\dot{J}\dot{q}) - \omega\times(I_w\omega)", diff_gyro),
+]
+for k, v in OUT:
+    print(k, "=", v)</textarea>
+      <div class="sympy-status">默认零网络加载，直接展示本地 SymPy 1.14 预验证输出；点击右上角按钮可按需加载 Pyodide 在浏览器中实时改写并运行。</div>
+      <div class="sympy-output">
+        <div class="sympy-out-badge">预验证 SymPy 输出（离线可读）</div>
+        <div class="sympy-eq-row">$$J(q;\,X) = \left[\begin{matrix}1 & 0 & 0 & 0 & r_{z} & - r_{y}\\0 & 1 & 0 & - r_{z} & 0 & r_{x}\\0 & 0 & 1 & r_{y} & - r_{x} & 0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\dot{J}\dot{q} - \omega\times(\omega\times r) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$I_w = \left[\begin{matrix}m \left(r_{y}^{2} + r_{z}^{2}\right) & - m r_{x} r_{y} & - m r_{x} r_{z}\\- m r_{x} r_{y} & m \left(r_{x}^{2} + r_{z}^{2}\right) & - m r_{y} r_{z}\\- m r_{x} r_{z} & - m r_{y} r_{z} & m \left(r_{x}^{2} + r_{y}^{2}\right)\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$J_{\text{rot}}^T (m\dot{J}\dot{q}) - \omega\times(I_w\omega) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
       </div>
     </div>
   </section>
@@ -342,53 +356,90 @@
   <!-- SECTION 5 -->
   <section class="chapter" id="s5" style="margin-bottom:24px;">
     <div class="chapter-num">Detail 05</div>
-    <h2>基于优化的离散时间方法：梯度只需 $J$，而牛顿 Hessian 天然包含 $J$ 的导数</h2>
-    <p>
-      现代主流物理仿真引擎（隐式 BDF1 / BDF2、IPC 等）不再先显式展开连续时间里的 $\dot{J}\dot{q}$，而是直接在离散时间步长 $h$ 下，把欧式距离最短原则写成关于下一帧自由度编码 $q^{n+1}$ 的优化问题（以 BDF2 为例，$\tilde{h} = \frac{2}{3}h$）：
-    </p>
-    <div class="math-card highlight">
-      $$E(q) = \frac{1}{2\tilde{h}^2}\sum_{i=1}^N m_i\big\|x(q;\, X_i) - \tilde{x}_i\big\|^2 + U\big(x(q;\,\cdot)\big)$$
-    </div>
-    <p>
-      记每个物质点在欧式空间里的残差梯度为 $g_{x,i} \equiv \frac{\partial E}{\partial x_i} = \frac{m_i}{\tilde{h}^2}(x_i - \tilde{x}_i) + \nabla_{x_i} U$，欧式刚度矩阵为 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2} = \frac{m_i}{\tilde{h}^2} I_3 + \nabla_{x_i}^2 U$。
-      由链式法则，决定物理真解 $q^{n+1}$ 的<strong>一阶最优性条件</strong>只用到 $x$ 与一阶导 $J$（三维旋转弯曲效应已被欧式位置差分 $x_i - \tilde{x}_i$ 隐式捕获）：
-    </p>
-    <div class="math-card">
-      $$\nabla_q E(q) = \sum_{i=1}^N J_i(q)^T g_{x, i} = 0$$
-    </div>
+    <h2>基于优化的离散时间方法：目标函数交给机器求 Hessian，人只需决定如何投影与收敛</h2>
 
-    <h3>如何求解这个非线性优化？Hessian 的精确计算与 $J$ 的导数</h3>
-    <p>
-      主流方法使用 <strong>Projected Newton（投影牛顿法）</strong> 求解 $\nabla_q E(q) = 0$，它依赖目标函数的二阶导信息——<strong>Hessian 矩阵 $H(q) = \nabla_q^2 E(q)$</strong>。
-      直接对一阶梯度 $\nabla_q E = \sum_i J_i^T g_{x,i}$ 再关于 $q$ 求一次导（乘积法则），Hessian 自动拆成两项：
-    </p>
-    <div class="math-card highlight">
-      $$H(q) = \nabla_q^2 E(q) = \underbrace{\sum_{i=1}^N J_i^T K_{x, i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_{i=1}^N \left(\frac{\partial J_i}{\partial q}\right)^T g_{x, i}}_{H_{\text{geo}}}$$
-      <div class="math-note">
-        <strong>① $H_{\text{GN}}$（Gauss-Newton 项）</strong>只用一阶导 $J_i$，且只要 $K_{x,i} \succeq 0$ 就天然对称半正定；<br>
-        <strong>② $H_{\text{geo}}$（几何刚度项）</strong>直接来自 $J$ 对 $q$ 的导数 $\frac{\partial J}{\partial q} = \frac{\partial^2 x}{\partial q^2}$！即使收敛到真解 $\nabla_q E = 0$，残差 $g_{x,i}$ 垂直于 $J_i$ 的法向分量（如高速旋转时的向心约束反作用）依然很大，因此必须带上 $H_{\text{geo}}$ 才能获得真正的牛顿二次收敛（若只用 $H_{\text{GN}}$ 则退化为线性收敛）。
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">在大时间步长 $h$ 下稳定仿真（BDF1 / BDF2、IPC），直接把下一帧状态 $q^{n+1}$ 写成最小化问题 $\min_q E(q)$。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">要让牛顿法 2–3 步二次收敛，不能只用一阶项 $H_{\text{GN}}$，还缺来自 $\frac{\partial J}{\partial q}$ 的几何刚度 $H_{\text{geo}}$——但它可能带入负特征值。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">把 $E(\delta q)$ 交给机器一行 `hessian` 拿到精确 $H_{\text{geo}}$；人专注做架构决策：对 $H$ 做 <strong>SPD 正定投影 + 线搜索</strong>（Projected Newton）。</div>
       </div>
     </div>
 
-    <div class="proof-box">
-      <strong>单刚体 $H_{\text{geo}}$ 的具体计算方法（3 行向量恒等式）：</strong>
-      <ol>
-        <li>对当前位姿叠加微小局部步 $\delta q = [\delta p^T,\; \delta\theta^T]^T$：平移 $p + \delta p$ 是线性的（二阶导为 $0$），非线性全部来自旋转的二阶展开：
-          $$r_i(\delta\theta) = \exp([\delta\theta]_\times)\, r_i = r_i + \delta\theta \times r_i + \frac{1}{2}\,\delta\theta \times (\delta\theta \times r_i) + O(\|\delta\theta\|^3)$$
-        </li>
-        <li>用向量三重积恒等式 $\delta\theta\times(\delta\theta\times r_i) = (\delta\theta\cdot r_i)\delta\theta - \|\delta\theta\|^2 r_i$，把二阶项与 $g_{x,i}$ 点积改写成关于 $\delta\theta$ 的对称二次型：
-          $$\frac{1}{2}\,g_{x,i}^T\big(\delta\theta\times(\delta\theta\times r_i)\big) = \frac{1}{2}\,\delta\theta^T \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)\delta\theta$$
-        </li>
-        <li>由此直接读出 $6\times 6$ Hessian 右下角 $3\times 3$ 旋转块上的精确几何刚度矩阵（其余块为 $0$）：
-          $$H_{\text{geo}}^{\text{rot}} = \sum_{i=1}^N \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)$$
-        </li>
-      </ol>
+    <p>
+      在离散时间步长 $h$ 下（以 BDF2 为例，$\tilde{h} = \frac{2}{3}h$），欧式距离最短原则直接成为一个关于 $q^{n+1}$ 的无约束优化（记欧式残差梯度 $g_{x,i} \equiv \frac{\partial E}{\partial x_i}$、欧式刚度 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2}$）：
+    </p>
+    <div class="math-card highlight">
+      $$E(q) = \frac{1}{2\tilde{h}^2}\sum_{i=1}^N m_i\big\|x(q;\, X_i) - \tilde{x}_i\big\|^2 + U\big(x(q;\,\cdot)\big)$$
+      $$\nabla_q E(q) = \sum_{i=1}^N J_i^T g_{x, i} = 0, \qquad H(q) = \nabla_q^2 E(q) = \underbrace{\sum_{i=1}^N J_i^T K_{x, i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_{i=1}^N \left(\frac{\partial J_i}{\partial q}\right)^T g_{x, i}}_{H_{\text{geo}}}$$
+      <div class="math-note">
+        <strong>看清人必须懂的概念分工：</strong>决定物理真解的一阶条件 $\nabla_q E = 0$ 只用到 $J$；而牛顿法的二阶信息 $H(q)$ 天然拆成永远半正定的 Gauss-Newton 项 $H_{\text{GN}}$，加上含 $J$ 之导数的几何刚度 $H_{\text{geo}}$。高速旋转时 $g_{x,i}$ 的法向分量很大，带上 $H_{\text{geo}}$ 才能获得 2–3 步二次收敛。
+      </div>
+    </div>
+
+    <p>
+      跳过所有二阶泰勒展开与矩阵对称化手推——把局部旋转映射直接喂给机器求 Hessian，单刚体 $6\times 6$ 几何刚度矩阵的唯一非零块（右下角 $3\times 3$ 旋转块）一步直出：
+    </p>
+    <div class="math-card">
+      $$H_{\text{geo}}^{\text{rot}} = \sum_{i=1}^N \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)$$
+    </div>
+
+    <div class="sympy-card" id="sympy-srb-hess">
+      <div class="sympy-header">
+        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 2</span> 一行 <code>sp.hessian</code> 直接吐出精确几何刚度 $H_{\text{geo}}^{\text{rot}}$</div>
+        <div class="sympy-actions">
+          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
+          <button class="sympy-btn sympy-reset">↺ 重置</button>
+          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+        </div>
+      </div>
+      <textarea class="sympy-code" spellcheck="false">import sympy as sp
+
+def skew(v):
+    return sp.Matrix([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+r = sp.Matrix(sp.symbols("r_x r_y r_z", real=True))
+g = sp.Matrix(sp.symbols("g_x g_y g_z", real=True))
+dth = sp.Matrix(sp.symbols("dth_x dth_y dth_z", real=True))
+zero = {s: 0 for s in dth}
+
+# [Human input] Local 2nd-order SO(3) retraction r(dth) = exp([dth]_x) r
+S = skew(dth)
+r_pert = (sp.eye(3) + S + sp.Rational(1, 2) * S * S) * r
+
+# [Machine work] 1-line gradient & exact geometric stiffness H_geo^rot
+E_lin = (g.T * r_pert)[0]
+grad_rot = sp.simplify(sp.Matrix([E_lin]).jacobian(dth).T.subs(zero))
+H_geo_rot = sp.simplify(sp.hessian(E_lin, dth).subs(zero))
+H_formula = sp.Rational(1, 2) * (g * r.T + r * g.T) - g.dot(r) * sp.eye(3)
+
+OUT = [
+    (r"\nabla_{\delta\theta} E", grad_rot),
+    (r"H_{\text{geo}}^{\text{rot}}", H_geo_rot),
+    (r"H_{\text{geo}}^{\text{rot}} - \left(\frac{g r^T + r g^T}{2} - (g\cdot r)I_3\right)", sp.simplify(H_geo_rot - H_formula)),
+]
+for k, v in OUT:
+    print(k, "=", v)</textarea>
+      <div class="sympy-status">默认展示本地 SymPy 1.14 预验证输出；点击运行可在浏览器实时验证（本地完整脚本见仓库 <code>scripts/derive_with_sympy.py</code>）。</div>
+      <div class="sympy-output">
+        <div class="sympy-out-badge">预验证 SymPy 输出（离线可读）</div>
+        <div class="sympy-eq-row">$$\nabla_{\delta\theta} E = \left[\begin{matrix}- g_{y} r_{z} + g_{z} r_{y}\\g_{x} r_{z} - g_{z} r_{x}\\- g_{x} r_{y} + g_{y} r_{x}\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$H_{\text{geo}}^{\text{rot}} = \left[\begin{matrix}- g_{y} r_{y} - g_{z} r_{z} & \frac{g_{x} r_{y}}{2} + \frac{g_{y} r_{x}}{2} & \frac{g_{x} r_{z}}{2} + \frac{g_{z} r_{x}}{2}\\\frac{g_{x} r_{y}}{2} + \frac{g_{y} r_{x}}{2} & - g_{x} r_{x} - g_{z} r_{z} & \frac{g_{y} r_{z}}{2} + \frac{g_{z} r_{y}}{2}\\\frac{g_{x} r_{z}}{2} + \frac{g_{z} r_{x}}{2} & \frac{g_{y} r_{z}}{2} + \frac{g_{z} r_{y}}{2} & - g_{x} r_{x} - g_{y} r_{y}\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$H_{\text{geo}}^{\text{rot}} - \left(\frac{g r^T + r g^T}{2} - (g\cdot r)I_3\right) = \left[\begin{matrix}0 & 0 & 0\\0 & 0 & 0\\0 & 0 & 0\end{matrix}\right]$$</div>
+      </div>
     </div>
 
     <div class="callout blue">
-      <span class="callout-title">为什么叫 “Projected” Newton？正因为 $H_{\text{geo}}$（含 $\partial J/\partial q$）可能引入负特征值！</span>
+      <span class="callout-title">机器求不出的一步——为什么叫 “Projected” Newton？</span>
       $H_{\text{GN}}$ 永远是半正定的，而 $H_{\text{geo}}$ 在大步长或受压状态下可能破坏 $H = H_{\text{GN}} + H_{\text{geo}}$ 的正定性，让原始牛顿步走向能量升高的方向。
-      因此 Projected Newton 对 Hessian 做正定投影（特征值截断到正值，或在非下降方向时回退到 $H_{\text{GN}}$）并配合线搜索，兼得<strong>全局稳定</strong>与<strong>2–3 步二次收敛</strong>——下面交互 4 里的 BDF2 求解器跑的正是这套带 $H_{\text{geo}}^{\text{rot}}$ 的牛顿法！
+      因此 Projected Newton 对 Hessian 做<strong>正定投影</strong>（把负特征值截断为正，或在非下降方向时回退到 $H_{\text{GN}}$）并配合线搜索，兼得<strong>全局稳定</strong>与<strong>2–3 步二次收敛</strong>——下面交互 4 里的 BDF2 求解器跑的正是这套带 $H_{\text{geo}}^{\text{rot}}$ 的投影牛顿法！
     </div>
 
     <div class="demo-card">
@@ -422,7 +473,7 @@
     <a class="subpage-card" href="../#ch3">
       <div>
         <span class="subpage-card-tag">合上黑盒 · 回到抽象主线</span>
-        <div class="subpage-card-title">已经看懂单刚体编码 $q = (p, R)$ 与映射 $x(q;\, X)$ 的全部细节了</div>
+        <div class="subpage-card-title">已经看懂单刚体编码 $q = (p, R)$ 与映射 $x(q;\, X)$ 的全部抽象与结果</div>
         <div class="subpage-card-desc">
           现在把单刚体重新封装成一个干净的原子积木块，回到主教程第 3 章，看看如何用映射复合、$M(q)$ 耦合、MinCoo/MaxCoo 与闭环约束搭起任意复杂的多体系统。
         </div>

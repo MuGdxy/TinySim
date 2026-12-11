@@ -9,6 +9,7 @@
   <script defer src="../../vendor/katex/katex.min.js"></script>
   <script defer src="../../vendor/katex/auto-render.min.js"></script>
   <script defer src="detail.js"></script>
+  <script defer src="../sympy-runner.js"></script>
 </head>
 <body>
 
@@ -18,7 +19,7 @@
     <div class="nav-links">
       <a href="#a1">1. 四种基本副</a>
       <a href="#a2">2. 串联复杂关节</a>
-      <a href="#a-pr">3. 剖析:移动+转动</a>
+      <a href="#a-pr">3. 组合:移动+转动</a>
       <a href="#a3">4. 任意树状结构</a>
       <a href="#a4">5. 搭出复杂机器人</a>
       <a href="#a5">6. 浮基+转动实测</a>
@@ -30,10 +31,10 @@
 
   <header class="hero">
     <span class="eyebrow">主教程第 3 章 · 配套细节子页面</span>
-    <h1>铰链体（Articulated Body）的积木哲学：<br>只需 4 种最基本运动副，组合出一切复杂结构</h1>
+    <h1>铰链体（Articulated Body）的积木哲学：<br>人只定义 4 种基本副的复合，求导全部交给机器</h1>
     <p class="hero-lead">
-      在<a href="../#ch3" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，我们把铰链体的 <strong>Rest Shape</strong> 写成各连杆互不重叠的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$，并把整台机器人统一为一个映射 $x = x(q;\, X)$。
-      这一页专门拆开它的内部构造：无论多复杂的机械臂、四足还是人形机器人，底层其实都只需要 <strong>4 种原子运动副（自由副、固定副、转动副、移动副）</strong>，再用矩阵乘法串联/分叉，就能搭出整个机器人世界。
+      在<a href="../#ch3" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，整台机器人的 <strong>Rest Shape</strong> 是各连杆的不交并 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$，运动学统一为 $x = x(q;\, X)$。
+      这一页同样回到第一性——只关心<strong>目标是什么、缺少什么、怎么用 4 块原子积木搭出前向映射</strong>；至于复合之后的一阶导数、拉回力矩与耦合质量矩阵，全部跳过手推、直接交给机器自动生成并看结果。
     </p>
   </header>
 
@@ -41,12 +42,28 @@
   <section class="chapter" id="a1">
     <div class="chapter-num">Detail 01</div>
     <h2>所有复杂结构的 4 块原子积木：自由副、固定副、转动副、移动副</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">用一套极简、统一的语言，描述任意刚性铰链体从根节点到每个连杆的几何映射 $x(q;\, X)$。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">一套足够小、却能生成所有刚体相对运动的<strong>最小局部变换原语集</strong>。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">把每个刚体变换打包成 $4\times 4$ 齐次矩阵 $T(q_k)$（方便连续相乘），只定义 <strong>4 种原子运动副</strong>。</div>
+      </div>
+    </div>
+
     <p>
-      把一个父坐标系到子坐标系的刚体变换写成 $4\times 4$ 齐次矩阵（不过是把旋转 $R \in \mathbb{R}^{3\times 3}$ 和平移 $t \in \mathbb{R}^3$ 打包在一起，方便连续相乘）：
+      把父坐标系到子坐标系的刚体变换统一写成 $4\times 4$ 齐次矩阵（把旋转 $R \in \mathbb{R}^{3\times 3}$ 与平移 $t \in \mathbb{R}^3$ 打包，使两次变换的复合退化为矩阵相乘）：
       $$T(q_k) = \begin{bmatrix} R(q_k) & t(q_k) \\ 0 & 1 \end{bmatrix}, \qquad T_1 T_2 = \begin{bmatrix} R_1 R_2 & R_1 t_2 + t_1 \\ 0 & 1 \end{bmatrix}$$
     </p>
     <p>
-      只需要定义下面 <strong>4 种最基本的局部变换 $T_{\text{joint}}(q_k)$</strong>，就足够拼出工程中几乎所有的刚性铰链结构：
+      只需要下面 <strong>4 种原子变换 $T_{\text{joint}}(q_k)$</strong>，就足够搭出工程中几乎所有的刚性铰链结构：
     </p>
     <div class="table-wrap">
       <table>
@@ -127,10 +144,22 @@
   <section class="chapter" id="a2">
     <div class="chapter-num">Detail 02</div>
     <h2>为什么不需要背几十种复杂关节？它们全是基本副的串联复合！</h2>
-    <p>
-      机械原理教材里经常列出十几种名字各异的关节：圆柱副、平面副、十字万向节、三轴球铰、螺旋副……
-      但在 $q \mapsto x(q)$ 的抽象里，<strong>你根本不需要为它们单写任何新公式</strong>——把上面的 1 维基本副（转动副、移动副）按顺序做矩阵乘法复合，复杂关节立刻自动长出来：
-    </p>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">表达圆柱副、平面副、万向节、三轴球铰等各种工程复杂关节。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">不想为每一种名字各异的关节单写一套运动学和动力学推导。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">直接把 1 维基本副用矩阵乘法串联起来——复合完就是新的 $T_{\text{comp}}(q)$，求导交给机器。</div>
+      </div>
+    </div>
+
     <div class="math-card highlight">
       $$T_{\text{comp}}(q_1, q_2, \dots) = T_{\text{prim}, 1}(q_1) \cdot T_{\text{prim}, 2}(q_2) \cdots$$
     </div>
@@ -138,7 +167,7 @@
       <li><strong>圆柱副（Cylindrical，2 维）</strong> $= \operatorname{Pris}(u) \circ \operatorname{Rev}(u)$（沿轴 $u$ 滑动 + 绕同一轴 $u$ 旋转）；</li>
       <li><strong>平面副（Planar，3 维）</strong> $= \operatorname{Pris}(x) \circ \operatorname{Pris}(y) \circ \operatorname{Rev}(z)$（在平面内任意滑移与转动）；</li>
       <li><strong>万向节（Universal，2 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y)$（两个正交转动副零距离串联）；</li>
-      <li><strong>三轴球铰（Spherical，3 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y) \circ \operatorname{Rev}(z)$（三个正交转动副交于同一点串联；工程上为了彻底消除万向锁，常直接用一个 $SO(3)$ 旋转矩阵/四元数表示，但其局部自由度与三正交转动副完全一致）。</li>
+      <li><strong>三轴球铰（Spherical，3 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y) \circ \operatorname{Rev}(z)$（三个正交转动副交于同一点串联；工程上为消除万向锁常直接用 $SO(3)$ 局部指数映射表示，但其局部 3 维自由度完全一致）。</li>
     </ul>
     <div class="callout blue">
       <span class="callout-title">“连杆”甚至也不是什么特殊结构：</span>
@@ -181,68 +210,96 @@
     </div>
   </section>
 
-  <!-- SECTION 3 (NEW): WORKED EXAMPLE — PRISMATIC + REVOLUTE COMPOSABILITY -->
+  <!-- SECTION 3: WORKED EXAMPLE — PRISMATIC + REVOLUTE COMPOSABILITY -->
   <section class="chapter" id="a-pr">
     <div class="chapter-num">Detail 03</div>
-    <h2>剖析一次完整组合：移动副 + 转动副如何靠“复合 + 链式法则”自动长出动力学</h2>
-    <p>
-      铰链体之所以能像乐高一样自由拼接、且动力学方程一行不改，靠的恰好是三步极其干净的数学机制：
-      <strong>① 刚体变换复合</strong>、<strong>② 正反链式求导法则（前推 / 拉回）</strong>、<strong>③ 欧式能量的可加性</strong>。
-      下面用最经典的 2 自由度组合——<strong>移动副（滑块 $q_1 = s$）+ 转动副（摆臂 $q_2 = \theta$）</strong>——把每一步完全摊开。
-    </p>
+    <h2>剖析一次完整组合：人只写 2 行“移动副 + 转动副”映射，动力学自动长出来</h2>
 
-    <h3>第一步：前向几何 = 函数复合（$SE(3)$ 封闭相乘）</h3>
-    <p>
-      滑块沿世界 $X$ 轴 $e_x$ 滑动，摆臂挂在滑块原点上绕 $Z$ 轴 $e_z$ 转动：
-    </p>
-    <ul>
-      <li><strong>连杆 1（滑块）</strong>只经过移动副 $\phi_1$：
-        $$T_1(s) = \begin{bmatrix} I_3 & s\,e_x \\ 0 & 1 \end{bmatrix} \quad\Longrightarrow\quad x^{(1)}(s, X) = \phi_1(s, X) = s\,e_x + X$$
-      </li>
-      <li><strong>连杆 2（摆臂）</strong>先经过局部转动副 $\phi_2(\theta, X) = R_z(\theta)X$，再整体套上父节点移动副 $\phi_1$（矩阵直接相乘）：
-        $$T_2(s, \theta) = T_1(s)\cdot T_{\text{joint},2}(\theta) = \begin{bmatrix} R_z(\theta) & s\,e_x \\ 0 & 1 \end{bmatrix} \quad\Longrightarrow\quad x^{(2)}(s, \theta, X) = \phi_1\big(s,\,\phi_2(\theta, X)\big) = s\,e_x + R_z(\theta) X$$
-      </li>
-    </ul>
-
-    <h3>第二步：正向链式法则（前推 / Pushforward）—— 速度从根传向叶</h3>
-    <p>
-      记 $y = \phi_2(\theta, X) = R_z(\theta)X \equiv r$。直接对复合函数 $x^{(2)} = \phi_1(s, y)$ 求一次导，<strong>链式法则自动把两个基本副的局部导数拼成雅可比 $J$</strong>：
-    </p>
-    <div class="math-card highlight">
-      $$\dot{x}^{(1)} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix}\dot{s} \\ \dot{\theta}\end{bmatrix},
-      \qquad
-      \dot{x}^{(2)} = \underbrace{\frac{\partial \phi_1}{\partial s}}_{e_x}\dot{s} + \underbrace{\frac{\partial \phi_1}{\partial y}}_{I_3}\underbrace{\frac{\partial \phi_2}{\partial \theta}}_{e_z\times r}\dot{\theta}
-      = \underbrace{\begin{bmatrix} e_x & e_z \times r \end{bmatrix}}_{J^{(2)}} \begin{bmatrix}\dot{s} \\ \dot{\theta}\end{bmatrix}$$
-      <div class="math-note">
-        如果父节点本身还带旋转 $R_1$，链式法则里的 $\frac{\partial \phi_1}{\partial y} = R_1$ 会自动把子关节轴转到世界坐标系 $u_2 = R_1 e_z$——整个过程完全机械、无须任何人为推导。
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">把移动副（滑块 $s$）和转动副（摆臂 $\theta$）拼成一个 2 自由度系统，拿到它的全套动力学。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">两块连杆在统一自由度 $q = [s,\; \theta]^T$ 下的前向几何映射 $x(q;\, X)$。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">人类只做一件事：用矩阵复合写下 $x^{(1)}(s)$ 与 $x^{(2)}(s, \theta)$；剩下的 $J$、$\tau$、耦合质量矩阵 $M(s,\theta)$ 与 $\dot{J}\dot{q}$ <strong>全部跳过手算，交给 SymPy 一键生成</strong>！</div>
       </div>
     </div>
 
-    <h3>第三步：反向链式法则（拉回 / Pullback）+ 欧式可加性 —— 力与惯性耦合自动汇总</h3>
     <p>
-      现在欧式外力 $f^{(1)}$ 作用在滑块上，$f^{(2)}$ 作用在摆臂上。把力沿转置矩阵 $J^T$ 拉回参数空间，并把两块连杆的贡献直接相加：
+      人类只需要给出这两行前向几何复合（滑块沿世界 $X$ 轴移动 $s$，摆臂挂在滑块上绕 $Z$ 轴转动 $\theta$，记质点局部偏置经旋转后为 $r = R_z(\theta)X$）：
+    </p>
+    <div class="math-card highlight">
+      $$x^{(1)}(s;\, X) = s\,e_x + X, \qquad x^{(2)}(s, \theta;\, X) = s\,e_x + R_z(\theta)\, X$$
+    </div>
+    <p>
+      <strong>人类工作到此为止。</strong>把这两行映射交给自动微分（链式法则的正向<strong>前推</strong>与反向<strong>拉回</strong>），再按欧式可加性把两块连杆的贡献直接相加，我们直接拿到并使用最终结果（记摆臂质心 $r_c = [L\sin\theta,\; -L\cos\theta,\; 0]^T$，故 $-r_{cy} = L\cos\theta$）：
     </p>
     <div class="math-card">
-      $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
-      = \begin{bmatrix} \sum e_x^T f_i^{(1)} + \sum e_x^T f_j^{(2)} \\ \sum (e_z \times r_j)^T f_j^{(2)} \end{bmatrix}$$
+      $$J^{(1)} = \begin{bmatrix} e_x & 0 \end{bmatrix}, \qquad J^{(2)} = \begin{bmatrix} e_x & e_z \times r \end{bmatrix}, \qquad M(s, \theta) = \begin{bmatrix} m_1 + m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}$$
       <div class="math-note">
-        看清反向传递的路径：<strong>摆臂末端受到的欧式外力 $f^{(2)}$</strong>，先在转动副上投影出力矩 $(e_z\times r)^T f^{(2)}$，接着顺着链式法则一路“流回”父节点移动副，贡献 $e_x^T f^{(2)}$！而滑块上的力 $f^{(1)}$ 因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点。
+        <strong>只看结果的三个核心直觉：</strong><br>
+        ① <strong>正向传播（前推）</strong>：滑块速度 $\dot{s}\,e_x$ 自动叠进摆臂，所以 $J^{(2)}$ 两列均非零；<br>
+        ② <strong>反向传播（拉回）</strong>：摆臂上的外力沿 $(J^{(2)})^T$ 一路流回父节点滑块，而滑块上的力因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点；<br>
+        ③ <strong>动态耦合自动长出</strong>：非对角项 $M_{12} = m_2 L\cos\theta$ 不是人硬凑的——仅仅因为映射做了复合，$J^T W J$ 自动就长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部耦合！
       </div>
     </div>
-    <p>
-      同样地，质量矩阵 $M(s, \theta) = J^T W J$ 也只是把两块连杆的拉回直接相加（记摆臂总质量 $m_2$、质心相对转轴向量 $r_c$、摆臂绕转轴惯量 $I_2$，注意 $e_x^T(e_z\times r_c) = -r_{cy}$）：
-    </p>
-    <div class="math-card highlight">
-      $$M(s, \theta) = \underbrace{\begin{bmatrix} m_1 & 0 \\ 0 & 0 \end{bmatrix}}_{(J^{(1)})^T W_1 J^{(1)}} \;+\; \underbrace{\begin{bmatrix} m_2 & -m_2 r_{cy} \\ -m_2 r_{cy} & I_2 \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}} \;=\; \begin{bmatrix} m_1 + m_2 & -m_2 r_{cy} \\ -m_2 r_{cy} & I_2 \end{bmatrix}$$
-      <div class="math-note">
-        <strong>非对角耦合项 $-m_2 r_{cy}$ 不是人为硬凑出来的！</strong>仅仅因为摆臂复合了 $\phi_1 \circ \phi_2$，它的雅可比 $J^{(2)}$ 同时在第 1 列和第 2 列非零，做一次 $J^T W J$ 就自动长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部动态耦合！
+
+    <div class="sympy-card" id="sympy-pr-rev">
+      <div class="sympy-header">
+        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 3</span> 只写 2 行 $x^{(1)}, x^{(2)}$，一键生成 $J$、$\tau$、耦合 $M(s, \theta)$ 与 $\dot{J}\dot{q}$</div>
+        <div class="sympy-actions">
+          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
+          <button class="sympy-btn sympy-reset">↺ 重置</button>
+          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+        </div>
+      </div>
+      <textarea class="sympy-code" spellcheck="false">import sympy as sp
+
+s, theta = sp.symbols("s theta", real=True)
+sd, thd = sp.symbols(r"\dot{s} \dot{\theta}", real=True)
+m1, m2, L = sp.symbols("m_1 m_2 L", positive=True)
+fx1, fy1, fx2, fy2 = sp.symbols("f_{1x} f_{1y} f_{2x} f_{2y}", real=True)
+q = sp.Matrix([s, theta])
+qdot = sp.Matrix([sd, thd])
+
+# [Human input] ONLY the 2-line forward map (try editing x2 and re-running!)
+x1 = sp.Matrix([s, 0, 0])
+x2 = sp.Matrix([s + L * sp.sin(theta), -L * sp.cos(theta), 0])
+
+# [Machine work] Everything below is 100% automatic differentiation
+J1 = x1.jacobian(q)
+J2 = x2.jacobian(q)
+tau = sp.simplify(J1.T * sp.Matrix([fx1, fy1, 0]) + J2.T * sp.Matrix([fx2, fy2, 0]))
+M = sp.simplify(m1 * J1.T * J1 + m2 * J2.T * J2)
+J2_dot_qdot = sp.simplify((J2 * qdot).jacobian(q) * qdot)
+
+OUT = [
+    (r"J^{(2)}", J2),
+    (r"\tau = J^T f", tau),
+    (r"M(s, \theta)", M),
+    (r"\dot{J}^{(2)}\dot{q}", J2_dot_qdot),
+]
+for k, v in OUT:
+    print(k, "=", v)</textarea>
+      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可在浏览器实时运行——试着修改 <code>x2</code>（例如加一个偏置或改关节轴），看 <code>M(q)</code> 实时重算！</div>
+      <div class="sympy-output">
+        <div class="sympy-out-badge">预验证 SymPy 输出（离线可读）</div>
+        <div class="sympy-eq-row">$$J^{(2)} = \left[\begin{matrix}1 & L \cos{\left(\theta \right)}\\0 & L \sin{\left(\theta \right)}\\0 & 0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\tau = J^T f = \left[\begin{matrix}f_{1x} + f_{2x}\\L \left(f_{2x} \cos{\left(\theta \right)} + f_{2y} \sin{\left(\theta \right)}\right)\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$M(s, \theta) = \left[\begin{matrix}m_{1} + m_{2} & L m_{2} \cos{\left(\theta \right)}\\L m_{2} \cos{\left(\theta \right)} & L^{2} m_{2}\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\dot{J}^{(2)}\dot{q} = \left[\begin{matrix}- L \dot{\theta}^{2} \sin{\left(\theta \right)}\\L \dot{\theta}^{2} \cos{\left(\theta \right)}\\0\end{matrix}\right]$$</div>
       </div>
     </div>
 
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">细节交互 3</span> 移动副 + 转动副组合解剖台（静态链式法则解剖 / 实时物理耦合联动）</div>
-        <div class="demo-hint">解剖模式查看前推速度叠加与末端力拉回；物理模式试试“只推滑块”或“只转摆臂”，观察 $M_{12} = -m_2 r_{cy}$ 带来的实时反冲！</div>
+        <div class="demo-hint">解剖模式查看前推速度叠加与末端力拉回；物理模式试试“只推滑块”或“只转摆臂”，观察 $M_{12} = m_2 L\cos\theta$ 带来的实时反冲！</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:360px; cursor:grab;">
@@ -285,16 +342,31 @@
   <!-- SECTION 4: GENERAL TREE FORWARD KINEMATICS & JACOBIAN -->
   <section class="chapter" id="a3">
     <div class="chapter-num">Detail 04</div>
-    <h2>推广到任意树状机器人：正运动学与一阶导数的 4 行通用法则</h2>
+    <h2>推广到任意树状机器人：一行递推定义整棵树，一阶导数由机器按表直出</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">把串联推广到带分叉的任意机器人（四足、双臂人形、灵巧手）。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">一种不随机器人形态改变的通用前向映射数据结构。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">在父连杆上允许挂多个子节点，整棵树永远只有一行递推；对它做自动微分，立刻落成下方 5 行统一查表规则。</div>
+      </div>
+    </div>
+
     <p>
-      把基本副不止做串联，还允许在同一个父连杆上<strong>分叉挂多个子连杆</strong>（比如躯干同时挂出左臂、右臂和四条腿），就得到了<strong>任意树状铰链体</strong>。
-      整台机器人的 <strong>Rest Shape</strong> 是各连杆互不重叠区域的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$：给定物质点唯一标识 $X \in \Omega_0$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是正运动学映射永远只有一行递推：
+      给定物质点唯一标识 $X \in \Omega_0 = \bigsqcup_k \Omega_{0,k}$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是整台机器人的前向映射永远只有这一行：
     </p>
     <div class="math-card highlight">
       $$T_k(q) = T_{p(k)}(q) \cdot \underbrace{T_{\text{fixed}, k}}_{\text{offset}} \cdot \underbrace{T_{\text{joint}, k}(q_k)}_{\text{primitive}}, \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
     </div>
     <p>
-      最惊艳的地方在于它的一阶导数——<strong>无论这棵树有 3 个还是 100 个关节、有多少分支，任意质点 $x$ 对任意关节 $j$ 的雅可比列块 $J_{x, j} = \frac{\partial x}{\partial q_j}$ 只有一条极简的统一查表规则</strong>（记 $o_j, u_j$ 为关节 $j$ 当前在世界坐标系中的原点与轴向）：
+      把上面这行递推交给自动微分，任意质点 $x$ 对任意关节 $j$ 的雅可比列块 $J_{x, j} = \frac{\partial x}{\partial q_j}$ 永远长成下面这张 5 行结果表（记 $o_j, u_j$ 为关节 $j$ 当前在世界坐标系中的原点与轴向）：
     </p>
     <div class="table-wrap">
       <table>
@@ -310,9 +382,10 @@
         </tbody>
       </table>
     </div>
-    <p>
-      看出来了吗？你<strong>不需要为人形机器人、四足机器人、龙门吊或机械臂分别推导运动学公式</strong>——只要把它们写成一棵由这 4 种基本副组成的树，上面这张 5 行表就立刻给出整台机器人的精确 $J(q)$！
-    </p>
+    <div class="callout amber">
+      <span class="callout-title">工程边界提示：小模块用 SymPy 展开，大树用计算图 AD（$O(N)$ 前推/拉回）</span>
+      2–6 自由度的小机构可以直接交给 SymPy 展开成闭式符号公式；当自由度达到几十上百（例如全身人形机器人）时，展开成符号多项式会表达式爆炸，工业引擎会保留树状计算图，直接在图上做自动微分（JVP/VJP 或 $O(N)$ 树递推）——<strong>数学结果与上表 100% 等价，只是不把链式法则硬展开。</strong>
+    </div>
   </section>
 
   <!-- SECTION 5: INTERACTIVE TREE COMPOSER -->
@@ -358,7 +431,7 @@
     <div class="chapter-num">Detail 06</div>
     <h2>放进主教程的统一求解器：1 个自由副 + 2 个转动副 = 太空双臂机器人</h2>
     <p>
-      把上面的 4 种基本副组合交给主教程里那一行不变的投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$，会发生什么？
+      把上面的 4 种基本副组合交给主教程里那一行不变的投影方程 $(J^T W J)\ddot{q} + J^T W(\dot{J}\dot{q}) = J^T f$，会发生什么？
       下面这台太空机器人完全由 <strong>1 个根自由副（6 维躯干）+ 2 个固定偏置 + 2 个肩部转动副（左臂 1 维 + 右臂 1 维）</strong>组合而成，共 8 维自由度。
     </p>
     <p>

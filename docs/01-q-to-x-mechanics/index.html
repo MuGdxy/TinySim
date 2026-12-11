@@ -168,13 +168,13 @@
 
     <a class="subpage-card" href="single-rigid-body/">
       <div>
-        <span class="subpage-card-tag">选读子页面 · 拆开黑盒内部细节</span>
-        <div class="subpage-card-title">想看 $x(q) = p + R X$ 内部到底怎么求导和展开？</div>
+        <span class="subpage-card-tag">选读子页面 · 编码规则与 SymPy 自动求导</span>
+        <div class="subpage-card-title">单刚体如何选择编码 $q$？求导与牛顿 Hessian 怎么全部交给机器？</div>
         <div class="subpage-card-desc">
-          主教程保持抽象、不纠缠内部计算；如果你希望彻底拆开纯单刚体的黑盒——查看 $R^T R = I_3$ 求导如何长出 $[\omega]_\times$、$J_i=[I_3,-[r_i]_\times]$ 的 6 列、为什么 $\dot{J}_i v$ 指向转轴而非原点、以及 $I_w$ 与 $\omega\times(I_w\omega)$ 的 2 行初等展开——点击进入独立子页面。
+          回到第一性（目标 → 缺什么 → 怎么做），<strong>彻底跳过手工代数推导</strong>：从保距约束定义 6 维编码 $q=(p, R)$ 与局部保距更新，把 $J$、$\dot{J}\dot{q}$、$I_w$、$\omega\times(I_w\omega)$ 以及离散 Projected Newton 的精确 $H_{\text{geo}}$ 全部交给内置的在线 SymPy 自动算出来，只看结果与 3D 交互直觉。
         </div>
       </div>
-      <span class="subpage-card-arrow">进入细节子页 →</span>
+      <span class="subpage-card-arrow">进入单刚体子页 →</span>
     </a>
   </section>
 
@@ -260,10 +260,10 @@
 
     <a class="subpage-card" href="articulated-body/">
       <div>
-        <span class="subpage-card-tag">选读子页面 · 铰链体内部积木组合</span>
+        <span class="subpage-card-tag">选读子页面 · 4 种基本副与 SymPy 自动组合</span>
         <div class="subpage-card-title">如何只用 4 种最基本运动副，组合出任意复杂的铰链机器人？</div>
         <div class="subpage-card-desc">
-          拆开铰链体的黑盒：从<strong>自由副、固定副、转动副、移动副</strong> 4 种原子积木出发，看它们如何串联出圆柱副/平面副/万向节/球铰，如何分叉拼出浮基四足、双臂人形与龙门抓手，并实测 1 个自由副 + 2 个转动副在零重力太空里的自然反冲联动。
+          从第一性出发定义<strong>自由副、固定副、转动副、移动副</strong> 4 块原子积木，串联出复杂关节；以“移动副 + 转动副”为例，人只写 2 行前向映射，把 $J$、$\tau$ 与耦合质量矩阵 $M(s,\theta)$ 交给内置在线 SymPy 自动生成，并实测 4 种 3D 机器人与 8 维太空双臂反冲联动。
         </div>
       </div>
       <span class="subpage-card-arrow">进入铰链体细节页 →</span>
