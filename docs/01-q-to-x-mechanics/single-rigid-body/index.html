@@ -118,14 +118,16 @@
   <!-- SECTION 2 -->
   <section class="chapter" id="s2">
     <div class="chapter-num">Detail 02</div>
-    <h2>编码 $q$ 的变化率：在“保距约束”下对 $x(q;\, X) = p + R X$ 求导</h2>
+    <h2>一阶求导：由 $\dot{x} = J(q;\, X)\,\dot{q}$ 展开单刚体的 $\dot{q}$ 与 $J$</h2>
     <p>
-      找到状态编码 $q = (p, R)$ 后，下一步是描述<strong>状态 $q(t)$ 如何随时间变化</strong>。
-      直接对 $x(q(t);\, X) = p(t) + R(t) X$ 求导，得到 $\dot{x} = \dot{p} + \dot{R} X$。
-      但注意：$R$ 用了 9 个数来编码 3 个旋转自由度，它的导数 $\dot{R}$ 不能自由取 9 个任意值——我们要求的是<strong>在刚体唯一约束“保距不变形”的前提下，$q$ 的合法变化率长什么样</strong>。
+      在 $x = x(q;\, X)$ 的统一框架下，任意系统的一阶速度关系永远第一性地写成：
     </p>
+    <div class="math-card highlight">
+      $$\dot{x}(q, \dot{q};\, X) = J(q;\, X)\,\dot{q}$$
+    </div>
     <p>
-      任取两个物质点，记参考差向量 $\Delta X = X_1 - X_2$、当前差向量 $\Delta x(t) = R(t)\,\Delta X$：
+      本节的唯一目标，就是在刚体唯一的<strong>保距约束</strong>下，把上面这条抽象公式里的<strong>无冗余速度编码 $\dot{q}$</strong> 与<strong>线性映射 $J(q;\, X)$</strong> 具体展开出来。
+      对单刚体映射 $x(q;\, X) = p + R X$，记任两物质点的参考差向量 $\Delta X = X_1 - X_2$ 与当前差向量 $\Delta x = R\,\Delta X$：
     </p>
     <div class="math-card">
       $$x(q;\, X) = p + R X, \qquad \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
@@ -134,7 +136,7 @@
       </div>
     </div>
     <p>
-      把映射和保距约束<strong>联立求导</strong>：
+      把映射和保距约束联立求导：
     </p>
     <ol>
       <li>对 $\Delta x = R\,\Delta X$ 求导，并用 $\Delta X = R^T \Delta x$ 换回当前空间向量，记 $A \equiv \dot{R} R^T$：
@@ -151,18 +153,18 @@
       </div>
     </div>
     <p>
-      保距约束把 $\dot{R}$ 的 9 个数瞬间压回了原本的 <strong>3 个独立自由度</strong>：任何 $3\times 3$ 反对称矩阵（$A^T = -A$）对角线必为 $0$、上下互为相反数，只能由 3 个独立数字 $(\omega_x, \omega_y, \omega_z)$ 决定。把它写出来往任意向量 $r$ 上一乘，逐分量恰好就是三维叉积 $\omega \times r$：
+      保距约束把 $\dot{R}$ 的 9 个数压回了原本的 <strong>3 个独立自由度</strong>：任何 $3\times 3$ 反对称矩阵（$A^T = -A$）只能由 3 个独立数字 $(\omega_x, \omega_y, \omega_z)$ 决定，记作 $[\omega]_\times$（满足 $[\omega]_\times r = \omega \times r = -[r]_\times \omega$）：
     </p>
     <div class="math-card">
       $$A = \dot{R} R^T = \begin{bmatrix} 0 & -\omega_z & \omega_y \\ \omega_z & 0 & -\omega_x \\ -\omega_y & \omega_x & 0 \end{bmatrix} \equiv [\omega]_\times \quad\Longrightarrow\quad \dot{R} = [\omega]_\times R$$
     </div>
     <p>
-      这就是全部奥秘：$\omega$ 不是额外引入的新变量，它纯粹是<strong>姿态编码 $R$ 在保距约束下的 3 维无冗余变化率</strong>。把平移变化率 $\dot{p}$ 和姿态变化率 $\omega$ 拼在一起，就得到核心状态 $q$ 的 <strong>6 维无冗余速度编码 $\dot{q} \equiv [\dot{p}^T,\; \omega^T]^T \in \mathbb{R}^6$</strong>。代回 $\dot{x} = \dot{p} + \dot{R} X$（记 $r = R X$，并利用 $\omega \times r = -[r]_\times \omega$）：
+      由此，我们直接读出单刚体状态 $q = (p, R)$ 的 <strong>6 维无冗余速度编码 $\dot{q}$</strong> 与<strong>映射矩阵 $J(q;\, X)$</strong>（记 $r = R X$）：
     </p>
     <div class="math-card highlight">
-      $$\dot{x}_i = \dot{p} + \omega \times r_i = \underbrace{\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}}_{J_i(q) \in \mathbb{R}^{3\times 6}} \underbrace{\begin{bmatrix} \dot{p} \\ \omega \end{bmatrix}}_{\dot{q} \in \mathbb{R}^6}, \qquad J_i^T = \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}$$
+      $$\dot{q} \equiv \begin{bmatrix} \dot{p} \\ \omega \end{bmatrix} \in \mathbb{R}^6, \qquad J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}, \qquad J(q;\, X)^T = \begin{bmatrix} I_3 \\ [r]_\times \end{bmatrix}$$
       <div class="math-note">
-        与主教程完全对齐：核心变量依然是 $q$ 与它的 6 维独立变化率 $\dot{q} = [\dot{p}^T,\; \omega^T]^T$；$J_i(q)$ 则是把 6 维自由度变化率 $\dot{q}$ 前推（Pushforward）到物质点 $X_i$ 三维欧式速度 $\dot{x}_i$ 的线性映射。
+        把这对展开结果代回第一性公式 $\dot{x} = J(q;\, X)\,\dot{q}$ 乘开，就得到了熟悉的分量形式 $\dot{x} = \dot{p} - [r]_\times \omega = \dot{p} + \omega \times r$。它不是起点，只是 $J\dot{q}$ 在单刚体编码下的具体展开。
       </div>
     </div>
 
@@ -220,23 +222,28 @@
   <!-- SECTION 3 -->
   <section class="chapter" id="s3">
     <div class="chapter-num">Detail 03</div>
-    <h2>连接物理层：为了决定自由度加速度 $\ddot{q}$，必须算出欧式加速度 $\ddot{x}$</h2>
+    <h2>二阶求导：由 $\ddot{x} = J\ddot{q} + \dot{J}\dot{q}$ 直接对矩阵 $J$ 求导展开</h2>
     <p>
-      前两节完成了状态编码 $q$ 及其速度 $\dot{q}$ 到欧式空间的映射。现在要预测刚体在受力后怎么演化——也就是要解出自由度的二阶变化率 $\ddot{q} = [\ddot{p}^T,\; \dot{\omega}^T]^T \in \mathbb{R}^6$。
+      要预测状态 $q(t)$ 在受力后如何演化，就需要解出自由度加速度 $\ddot{q} = [\ddot{p}^T,\; \dot{\omega}^T]^T \in \mathbb{R}^6$。
+      按主教程第 1 章的<strong>欧式距离最短原则</strong>，系统会选出一个 $\ddot{q}$，使它对应的欧式加速度 $\ddot{x}$ 离无约束自由加速度 $a^{\text{free}} = f / m$ 的质量加权欧氏距离最近。
     </p>
     <p>
-      回到主教程第 1 章唯一的物理原则——<strong>欧式空间里的距离最短原则</strong>：如果没有保距约束，每个物质点在外力 $f_i$ 下本应获得自由加速度 $a_i^{\text{free}} = f_i / m_i$；受映射 $x(q;\, X)$ 约束时，系统会选出一个 $\ddot{q}$，使它对应的欧式加速度 $\ddot{x}_i(\ddot{q})$ 离 $a_i^{\text{free}}$ 的质量加权欧氏距离最近。
-      因此，我们把 $\dot{x}_i = J_i(q)\,\dot{q} = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$），得到 $\ddot{q}$ 对应的全部允许欧式加速度：
+      同样从第一性公式出发——直接对 $\dot{x} = J(q;\, X)\,\dot{q}$ 用一次乘积法则：
     </p>
     <div class="math-card highlight">
-      $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \ddot{q}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i \dot{q}}$$
+      $$\ddot{x} = \frac{d}{dt}\big(J(q;\, X)\,\dot{q}\big) = J(q;\, X)\,\ddot{q} \;+\; \dot{J}(q, \dot{q};\, X)\,\dot{q}$$
+    </div>
+    <p>
+      现在把上一节已经展开好的 $J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix}$ 直接对时间求导，立刻拿到 $\dot{J}$，再乘上 $\dot{q} = [\dot{p}^T,\; \omega^T]^T$（利用 $\dot{r} = \omega \times r$）：
+    </p>
+    <div class="math-card">
+      $$\dot{J}(q, \dot{q};\, X) = \begin{bmatrix} 0 & -[\dot{r}]_\times \end{bmatrix} \quad\Longrightarrow\quad \dot{J}\dot{q} = -[\dot{r}]_\times \omega = \omega \times \dot{r} = \omega \times (\omega \times r)$$
       <div class="math-note">
-        其中 $\ddot{q} = \begin{bmatrix}\ddot{p} \\ \dot{\omega}\end{bmatrix} \in \mathbb{R}^6$；且 $\dot{J}_i = \begin{bmatrix}0 & -[\dot{r}_i]_\times\end{bmatrix}$，故 $\dot{J}_i \dot{q} = -[\dot{r}_i]_\times \omega = \omega \times \dot{r}_i = \omega \times (\omega \times r_i)$。
+        全程都是对矩阵 $J$ 的直接求导与矩阵乘法：切向项 $J\ddot{q} = \ddot{p} + \dot{\omega}\times r$，弯曲项 $\dot{J}\dot{q} = \omega \times (\omega \times r)$。
       </div>
     </div>
     <p>
-      这一步求导立刻揭示了编码 $q \mapsto x(q;\, X)$ 的<strong>几何弯曲效应</strong>：哪怕自由度加速度 $\ddot{q} = 0$，只要姿态正在旋转（$\omega \neq 0$），物质点在平直空间里依然拥有真实的加速度 <span class="tag-c">$\dot{J}_i \dot{q} = \omega \times (\omega \times r_i)$</span>。
-      而且在三维空间里，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>，只要 $\omega \cdot r_i \neq 0$，圆心就<strong>不在原点 $O$</strong>——因此 $\omega \times (\omega \times r_i)$ 指向转轴而非原点，与径向向量 $r_i$ 不共线，从而 $r_i \times (\dot{J}_i \dot{q}) \neq 0$。
+      从 $\dot{J}\dot{q} = \omega \times (\omega \times r)$ 一眼就能看出 $q \mapsto x(q;\, X)$ 的<strong>三维弯曲几何</strong>：哪怕 $\ddot{q} = 0$，只要姿态在旋转，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>而非原点 $O$（只要 $\omega \cdot r \neq 0$）——因此 <span class="tag-c">$\dot{J}\dot{q}$</span> 指向转轴而非原点，与 $r$ 不共线，从而 $r \times (\dot{J}\dot{q}) \neq 0$。
     </p>
 
     <div class="demo-card">
