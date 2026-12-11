@@ -500,12 +500,9 @@
 
     <h3>第三步：动力学拉回（叶 $\to$ 根）与耦合质量矩阵</h3>
     <p>
-      同样留在通用嵌套模板层做拉回，无需针对某一种具体关节组合重写推导。把第二步得到的两级通用模板简记为
-      $J^{(1)} = \begin{bmatrix} J_{1,1} & 0 \end{bmatrix}$、$J^{(2)} = \begin{bmatrix} J_{2,1} & J_{2,2} \end{bmatrix}$，其中
+      记两级通用模板为 $J^{(1)} = \begin{bmatrix} J_{1,1} & 0 \end{bmatrix}$、$J^{(2)} = \begin{bmatrix} J_{2,1} & J_{2,2} \end{bmatrix}$，其中
       $J_{1,1} = \frac{\partial \phi_1}{\partial q_1}(q_1;\, X)$、$J_{2,1} = \frac{\partial \phi_1}{\partial q_1}(q_1;\, z)$、$J_{2,2} = \frac{\partial \phi_1}{\partial z}\, R_{12}\,\frac{\partial \phi_2}{\partial q_2}(q_2;\, X)$。
-    </p>
-    <p>
-      将两根连杆上的欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项 $W_1, W_2$ 沿转置 $(J^{(k)})^T$ <strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 对偶），直接得到任意两级嵌套的通用广义力与质量矩阵模板：
+      将两根连杆上的欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项 $W_1, W_2$ 沿转置 $(J^{(k)})^T$ <strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 对偶），得到通用广义力与质量矩阵：
     </p>
     <div class="math-card highlight">
       $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
@@ -519,9 +516,8 @@
       J_{2,2}^T W_2 J_{2,1} & J_{2,2}^T W_2 J_{2,2}
       \end{bmatrix}$$
       <div class="math-note">
-        <strong>看清通用的反向传播路径：</strong><br>
-        ① <strong>外力拉回（叶 $\to$ 根）</strong>：叶连杆受力 $f^{(2)}$ 先经 $(\frac{\partial \phi_1}{\partial z})^T$ 拉回连杆 1 坐标系，再经 $R_{12}^T$ 跨过固定副拉回关节 2 局部系，最后经 $(\frac{\partial \phi_2}{\partial q_2})^T$ 投影到 $q_2$；同时 $f^{(2)}$ 通过 $J_{2,1}^T$ 向上累加到父关节 $q_1$，而 $f^{(1)}$ 因 $J^{(1)}$ 第二列为 $0$ 不流向叶关节。<br>
-        ② <strong>动态耦合的通用来源</strong>：非对角块 $M_{12} = J_{2,1}^T W_2 J_{2,2}$ 对<strong>任意</strong>两级嵌套都成立——只要连杆 2 同时受 $q_1$ 与 $q_2$ 带动，动一个自由度就必然通过 $M_{12}$ 耦合到另一个。
+        ① <strong>外力拉回（叶 $\to$ 根）</strong>：叶连杆受力 $f^{(2)}$ 依次经 $(\frac{\partial \phi_1}{\partial z})^T$、$R_{12}^T$、$(\frac{\partial \phi_2}{\partial q_2})^T$ 传回关节 2 投影到 $q_2$；同时经 $J_{2,1}^T$ 累加到父关节 $q_1$，而 $f^{(1)}$ 因 $J^{(1)}$ 第二列为 $0$ 不影响叶关节。<br>
+        ② <strong>动态耦合来源</strong>：非对角块 $M_{12} = J_{2,1}^T W_2 J_{2,2}$ 对任意两级嵌套成立——连杆 2 同时受 $q_1$ 与 $q_2$ 带动时，两自由度通过 $M_{12}$ 耦合。
       </div>
     </div>
     <p>
