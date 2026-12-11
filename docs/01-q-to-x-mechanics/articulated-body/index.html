@@ -104,7 +104,7 @@
       </table>
     </div>
     <p>
-      其中，绕任意单位轴 $u = [u_x, u_y, u_z]^T$（$\|u\| = 1$）旋转 $\theta$ 的旋转矩阵 $\operatorname{Rot}(u, \theta)$ 由反对称矩阵 $[u]_\times$（满足 $[u]_\times y = u \times y$）的矩阵指数完整给出：
+      转动副给定的是<strong>轴角</strong>——单位转轴 $u = [u_x, u_y, u_z]^T$（$\|u\| = 1$）与转角 $\theta$；为了把三维点 $y$ 旋转到新位置，需要一个从轴角 $(u, \theta)$ 到 $3\times 3$ 旋转矩阵的映射 $\operatorname{Rot}(u, \theta)$。这个映射由著名的 <strong>Rodrigues 旋转公式</strong>（等价于反对称矩阵 $[u]_\times$ 的矩阵指数，其中 $[u]_\times y = u \times y$）直接给出：
     </p>
     <div class="math-card">
       $$[u]_\times = \begin{bmatrix} 0 & -u_z & u_y \\ u_z & 0 & -u_x \\ -u_y & u_x & 0 \end{bmatrix}$$

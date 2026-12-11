@@ -80,9 +80,8 @@
 
     <div class="callout blue">
       <span class="callout-title">局部保距更新（Retraction）</span>
-      因为 $R$ 必须留在正交矩阵集合上，不能直接对它的 9 个分量各自求偏导。先定义三维向量 $v = [v_x, v_y, v_z]^T$ 对应的反对称矩阵 $[v]_\times$（满足 $[v]_\times y = v \times y$）：
+      因为 $R$ 必须留在正交矩阵集合上，不能直接对它的 9 个分量各自求偏导。用 6 个无冗余局部小量 $\delta q = [\delta p^T,\; \delta\theta^T]^T \in \mathbb{R}^6$ 定义保距微扰：其中旋转小量 $\delta\theta$ 表示轴角（转角 $\varphi = \|\delta\theta\|$、单位转轴 $u = \delta\theta / \varphi$）。从轴角到 $3\times 3$ 旋转矩阵的映射由著名的 <strong>Rodrigues 旋转公式</strong>（等价于反对称矩阵 $[v]_\times$ 的矩阵指数，满足 $[v]_\times y = v \times y$）给出：
       $$[v]_\times = \begin{bmatrix} 0 & -v_z & v_y \\ v_z & 0 & -v_x \\ -v_y & v_x & 0 \end{bmatrix}$$
-      用 6 个无冗余局部小量 $\delta q = [\delta p^T,\; \delta\theta^T]^T \in \mathbb{R}^6$ 定义保距微扰（记转角 $\varphi = \|\delta\theta\|$、单位转轴 $u = \delta\theta / \varphi$）：
       $$\exp([\delta\theta]_\times) = \sum_{k=0}^{\infty} \frac{[\delta\theta]_\times^k}{k!} = I_3 + \sin\varphi\,[u]_\times + (1 - \cos\varphi)\,[u]_\times^2$$
       $$p(\delta p) = p + \delta p, \qquad R(\delta\theta) = \exp([\delta\theta]_\times)\, R \quad\Longrightarrow\quad x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times)\, R X$$
       后面的一阶与二阶导数，全部在 $\delta q = 0$ 处对 $x(\delta q;\, X)$ 求得。
