@@ -956,13 +956,22 @@ function initADPR() {
 }
 
 // ============================================================
-// AD-MOUNT: 3D Diagram of Joint 1 -> Fixed(R_12, t_12) -> Joint 2
+// AD-MOUNT: 3D Diagram of Each Nesting Layer
+//   pf  : Prismatic + Fixed
+//   fr  : Fixed + Revolute
+//   pfr : Prismatic + Fixed + Revolute
+//   rfp : Revolute + Fixed + Prismatic
 // ============================================================
 function initADMount() {
   const canvas = document.getElementById('ad-mount');
   if (!canvas) return;
-  const btnPR = document.getElementById('adm-pr');
-  const btnRP = document.getElementById('adm-rp');
+  const btns = {
+    pf:  document.getElementById('adm-pf'),
+    fr:  document.getElementById('adm-fr'),
+    pfr: document.getElementById('adm-pfr'),
+    rfp: document.getElementById('adm-rfp'),
+  };
+  const rq1 = document.getElementById('adm-rq1'), rq2 = document.getElementById('adm-rq2');
   const sq1 = document.getElementById('adm-q1'), vq1 = document.getElementById('adm-vq1'), lq1 = document.getElementById('adm-lq1');
   const st  = document.getElementById('adm-t'),  vt  = document.getElementById('adm-vt');
   const sr  = document.getElementById('adm-r'),  vr  = document.getElementById('adm-vr');
@@ -970,24 +979,34 @@ function initADMount() {
   const readout = document.getElementById('adm-readout');
   const cam = { yaw: 0.58, pitch: 0.34, dist: 5.2 };
 
-  let order = 'pr'; // 'pr': Prismatic -> Fixed -> Revolute; 'rp': Revolute -> Fixed -> Prismatic
+  let mode = 'pfr';
 
-  function setOrder(o) {
-    order = o;
-    btnPR.classList.toggle('active', o === 'pr');
-    btnRP.classList.toggle('active', o === 'rp');
-    if (o === 'pr') {
-      lq1.textContent = '关节 1 滑移 s';
-      lq2.textContent = '关节 2 转角 θ (rad)';
+  function setMode(m) {
+    mode = m;
+    Object.entries(btns).forEach(([k, b]) => b && b.classList.toggle('active', k === m));
+    if (m === 'pf') {
+      rq1.style.display = '';
+      rq2.style.display = 'none';
+      lq1.textContent = '移动副滑移 s';
+    } else if (m === 'fr') {
+      rq1.style.display = 'none';
+      rq2.style.display = '';
+      lq2.textContent = '转动副转角 θ (rad)';
+    } else if (m === 'pfr') {
+      rq1.style.display = '';
+      rq2.style.display = '';
+      lq1.textContent = '移动副滑移 s';
+      lq2.textContent = '转动副转角 θ (rad)';
     } else {
-      lq1.textContent = '关节 1 转角 θ (rad)';
-      lq2.textContent = '关节 2 滑移 s';
+      rq1.style.display = '';
+      rq2.style.display = '';
+      lq1.textContent = '转动副转角 θ (rad)';
+      lq2.textContent = '移动副滑移 s';
     }
     render();
   }
 
-  btnPR.addEventListener('click', () => setOrder('pr'));
-  btnRP.addEventListener('click', () => setOrder('rp'));
+  Object.entries(btns).forEach(([k, b]) => b && b.addEventListener('click', () => setMode(k)));
   [sq1, st, sr, sq2].forEach(el => el.addEventListener('input', render));
   attachOrbit(canvas, cam, render);
 
@@ -1001,14 +1020,42 @@ function initADMount() {
     vr.textContent  = tilt.toFixed(2);
     vq2.textContent = q2.toFixed(2);
 
-    // Fixed mounting pose on Link 1: offset along Link 1's +X (+slight Y) and tilt around X
+    // Fixed mounting pose: offset t12 and tilt rotation R12
     const t12 = [tLen, 0.22 * tLen, 0];
     const R12 = rotAxis([1, 0, 0], tilt);
     const T_fixed = { R: R12, t: t12 };
 
-    let T1, T_j2_anchor, T2, u1, u2_local, u2_w, X_local, x2, o1, o2, J1, J2;
-    if (order === 'pr') {
-      // Joint 1: Prismatic along u1 = [1, 0, 0]
+    const { ctx, w, h } = setupCanvas(canvas);
+    ctx.clearRect(0, 0, w, h);
+    const proj = makeProjector(w, h, cam, 0.34, 0.56);
+    drawFloor3D(ctx, proj, -0.82, 1.5, 0.75);
+    drawFrame3D(ctx, proj, tfIdentity(), 0.28, 0.35);
+
+    let T1, T_j2_anchor, T2, u1 = null, u2_local = null, u2_w = null, xPt, o1, o2, J1 = null, J2 = null;
+
+    if (mode === 'pf') {
+      // Stage 1: Prismatic(s) ∘ Fixed(R12, t12)
+      u1 = [1, 0, 0];
+      T1 = { R: I3(), t: vScale(u1, q1 * 0.75) };
+      o1 = T1.t;
+      T_j2_anchor = tfMul(T1, T_fixed);
+      o2 = T_j2_anchor.t;
+      T2 = T_j2_anchor;
+      xPt = tfPoint(T_j2_anchor, [0.48, 0, 0]);
+      J1 = u1;
+    } else if (mode === 'fr') {
+      // Stage 2: Fixed(R12, t12) ∘ Revolute(θ)
+      u2_local = [0, 0, 1];
+      T1 = tfIdentity();
+      o1 = [0, 0, 0];
+      T_j2_anchor = T_fixed;
+      o2 = T_j2_anchor.t;
+      u2_w = matVec(T_j2_anchor.R, u2_local);
+      T2 = tfMul(T_j2_anchor, { R: rotAxis(u2_local, q2), t: [0, 0, 0] });
+      xPt = tfPoint(T2, [0.68, 0, 0]);
+      J2 = vCross(u2_w, vSub(xPt, o2));
+    } else if (mode === 'pfr') {
+      // Stage 3: Prismatic(s) ∘ Fixed(R12, t12) ∘ Revolute(θ)
       u1 = [1, 0, 0];
       u2_local = [0, 0, 1];
       T1 = { R: I3(), t: vScale(u1, q1 * 0.75) };
@@ -1017,13 +1064,11 @@ function initADMount() {
       o2 = T_j2_anchor.t;
       u2_w = matVec(T_j2_anchor.R, u2_local);
       T2 = tfMul(T_j2_anchor, { R: rotAxis(u2_local, q2), t: [0, 0, 0] });
-      X_local = [0.68, 0, 0];
-      x2 = tfPoint(T2, X_local);
-      const r = vSub(x2, o2);
+      xPt = tfPoint(T2, [0.68, 0, 0]);
       J1 = u1;
-      J2 = vCross(u2_w, r);
+      J2 = vCross(u2_w, vSub(xPt, o2));
     } else {
-      // Joint 1: Revolute around u1 = [0, 1, 0]
+      // Stage 4: Revolute(θ) ∘ Fixed(R12, t12) ∘ Prismatic(s)
       u1 = [0, 1, 0];
       u2_local = [1, 0, 0];
       T1 = { R: rotAxis(u1, q1), t: [0, 0, 0] };
@@ -1032,43 +1077,36 @@ function initADMount() {
       o2 = T_j2_anchor.t;
       u2_w = matVec(T_j2_anchor.R, u2_local);
       T2 = tfMul(T_j2_anchor, { R: I3(), t: vScale(u2_local, q2 * 0.45) });
-      X_local = [0.32, 0, 0];
-      x2 = tfPoint(T2, X_local);
-      const r2 = vSub(x2, o1);
-      J1 = vCross(u1, r2);
+      xPt = tfPoint(T2, [0.32, 0, 0]);
+      J1 = vCross(u1, vSub(xPt, o1));
       J2 = u2_w;
     }
 
-    const { ctx, w, h } = setupCanvas(canvas);
-    ctx.clearRect(0, 0, w, h);
-    const proj = makeProjector(w, h, cam, 0.34, 0.56);
-    drawFloor3D(ctx, proj, -0.82, 1.5, 0.75);
-
-    // World origin frame (faint)
-    drawFrame3D(ctx, proj, tfIdentity(), 0.28, 0.35);
-
-    // Joint 1 axis u1
-    const a1A = vSub(o1, vScale(u1, 0.65)), a1B = vAdd(o1, vScale(u1, 0.85));
-    drawArrow3D(ctx, proj, a1A, a1B, 'rgba(37,99,235,0.55)', 1.7, true, 6.5);
-    const pu1 = proj(a1B);
-    drawLabel(ctx, 'u₁', pu1[0] + 6, pu1[1], C_Q);
+    // Joint 1 axis u1 (if active)
+    if (u1) {
+      const a1A = vSub(o1, vScale(u1, 0.65)), a1B = vAdd(o1, vScale(u1, 0.85));
+      drawArrow3D(ctx, proj, a1A, a1B, 'rgba(37,99,235,0.55)', 1.7, true, 6.5);
+      const pu1 = proj(a1B);
+      drawLabel(ctx, 'u₁', pu1[0] + 6, pu1[1], C_Q);
+    }
 
     // Link 1 body (from o1 to mounting socket o2)
     const link1Mid = vScale(vAdd(o1, o2), 0.5);
-    const link1Dir = vSub(o2, o1);
-    const link1Len = vNorm(link1Dir);
+    const link1Len = vNorm(vSub(o2, o1));
+    const link1Fill = mode === 'fr' ? 'rgba(130,140,161,0.14)' : 'rgba(37,99,235,0.14)';
+    const link1Stroke = mode === 'fr' ? C_MUTE : C_Q;
     if (link1Len > 0.04) {
       const link1Rot = matMul(T1.R, rotAxis([0, 0, 1], Math.atan2(0.22, 1)));
-      drawBox3D(ctx, proj, link1Mid, link1Rot, [link1Len * 0.5, 0.08, 0.11], 'rgba(37,99,235,0.14)', C_Q);
+      drawBox3D(ctx, proj, link1Mid, link1Rot, [link1Len * 0.5, 0.08, 0.11], link1Fill, link1Stroke);
     } else {
-      drawBox3D(ctx, proj, o1, T1.R, [0.14, 0.10, 0.14], 'rgba(37,99,235,0.16)', C_Q);
+      drawBox3D(ctx, proj, o1, T1.R, [0.14, 0.10, 0.14], link1Fill, link1Stroke);
     }
 
-    // Joint 1 anchor dot o1
+    // Base / Joint 1 anchor dot o1
     const po1 = proj(o1);
     ctx.beginPath(); ctx.arc(po1[0], po1[1], 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = C_Q; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
-    drawLabel(ctx, 'o₁', po1[0] - 10, po1[1] + 13, C_Q, 'right');
+    ctx.fillStyle = mode === 'fr' ? C_MUTE : C_Q; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+    drawLabel(ctx, mode === 'fr' ? 'O (固定基座)' : 'o₁', po1[0] - 10, po1[1] + 13, mode === 'fr' ? C_MUTE : C_Q, 'right');
 
     // Fixed joint offset vector t12 (amber arrow from o1 to o2) & tilted mounting frame R12 at o2
     if (link1Len > 0.04) {
@@ -1076,60 +1114,82 @@ function initADMount() {
       const pMid = proj(vAdd(link1Mid, [0, 0.16, 0]));
       drawLabel(ctx, 't₁₂ (固定副)', pMid[0], pMid[1], C_C, 'center');
     }
-    drawFrame3D(ctx, proj, T_j2_anchor, 0.34, 0.85);
+    drawFrame3D(ctx, proj, T_j2_anchor, 0.36, 0.90);
 
-    // Joint 2 anchor dot o2
+    // Mounting anchor dot o2
     const po2 = proj(o2);
     ctx.beginPath(); ctx.arc(po2[0], po2[1], 5.5, 0, Math.PI * 2);
     ctx.fillStyle = C_C; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
     drawLabel(ctx, 'o₂ (R₁₂)', po2[0] + 8, po2[1] - 12, C_C);
 
-    // Joint 2 world axis u2^w (teal dashed)
-    const a2A = vSub(o2, vScale(u2_w, 0.55)), a2B = vAdd(o2, vScale(u2_w, 0.82));
-    drawArrow3D(ctx, proj, a2A, a2B, 'rgba(13,148,136,0.65)', 1.8, true, 6.5);
-    const pu2 = proj(a2B);
-    drawLabel(ctx, 'u₂ʷ', pu2[0] + 6, pu2[1], C_X);
+    // Joint 2 world axis u2^w (if active)
+    if (u2_w) {
+      const a2A = vSub(o2, vScale(u2_w, 0.55)), a2B = vAdd(o2, vScale(u2_w, 0.82));
+      drawArrow3D(ctx, proj, a2A, a2B, 'rgba(13,148,136,0.65)', 1.8, true, 6.5);
+      const pu2 = proj(a2B);
+      drawLabel(ctx, 'u₂ʷ', pu2[0] + 6, pu2[1], C_X);
+    }
 
-    // Link 2 body (teal rod from o2 to x2)
-    const link2Mid = vScale(vAdd(o2, x2), 0.5);
-    const link2Len = Math.max(0.18, vNorm(vSub(x2, o2)));
-    drawBox3D(ctx, proj, link2Mid, T2.R, [link2Len * 0.48, 0.06, 0.08], 'rgba(13,148,136,0.18)', C_X);
+    // Child link body (amber-tinted bracket in 'pf', teal Link 2 in 'fr'/'pfr'/'rfp')
+    const link2Mid = vScale(vAdd(o2, xPt), 0.5);
+    const link2Len = Math.max(0.18, vNorm(vSub(xPt, o2)));
+    const l2Fill = mode === 'pf' ? 'rgba(217,119,6,0.16)' : 'rgba(13,148,136,0.18)';
+    const l2Stroke = mode === 'pf' ? C_C : C_X;
+    drawBox3D(ctx, proj, link2Mid, T2.R, [link2Len * 0.48, 0.06, 0.08], l2Fill, l2Stroke);
 
-    // In mode 'rp', draw upstream lever arm r^(2) = R1 z from o1 to x2 (purple dashed)
-    if (order === 'rp') {
-      const p1 = proj(o1), p2 = proj(x2);
+    // Upstream lever arm r^(2) = R1 z in 'rfp'
+    if (mode === 'rfp') {
+      const p1 = proj(o1), p2 = proj(xPt);
       ctx.save(); ctx.strokeStyle = 'rgba(124,58,237,0.65)'; ctx.lineWidth = 1.7; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); ctx.restore();
-      const prm = proj(vScale(vAdd(o1, x2), 0.5));
+      const prm = proj(vScale(vAdd(o1, xPt), 0.5));
       drawLabel(ctx, 'r⁽²⁾ = R₁z', prm[0], prm[1] + 12, C_LOOP, 'center');
     }
 
-    // Material point x^(2)
-    const px2 = proj(x2);
-    ctx.beginPath(); ctx.arc(px2[0], px2[1], 6, 0, Math.PI * 2);
+    // Material point x
+    const px = proj(xPt);
+    ctx.beginPath(); ctx.arc(px[0], px[1], 6, 0, Math.PI * 2);
     ctx.fillStyle = C_ERR; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
-    drawLabel(ctx, 'x⁽²⁾', px2[0] + 9, px2[1] - 11, C_ERR);
+    drawLabel(ctx, mode === 'pf' ? 'x (固连点)' : 'x⁽²⁾', px[0] + 9, px[1] - 11, C_ERR);
 
-    // Jacobian columns J1 (blue) & J2 (teal) at x^(2)
+    // Jacobian column arrows at x
     const jScale = 0.52;
-    const pj1 = drawArrow3D(ctx, proj, x2, vAdd(x2, vScale(J1, jScale)), C_Q, 2.8, false, 8);
-    drawLabel(ctx, 'J₁', pj1[0] + 6, pj1[1], C_Q);
-    const pj2 = drawArrow3D(ctx, proj, x2, vAdd(x2, vScale(J2, jScale)), C_X, 2.8, false, 8);
-    drawLabel(ctx, 'J₂', pj2[0] + 6, pj2[1], C_X);
+    if (J1) {
+      const pj1 = drawArrow3D(ctx, proj, xPt, vAdd(xPt, vScale(J1, jScale)), C_Q, 2.8, false, 8);
+      drawLabel(ctx, mode === 'pf' ? 'J = u₁' : 'J₁', pj1[0] + 6, pj1[1], C_Q);
+    }
+    if (J2) {
+      const pj2 = drawArrow3D(ctx, proj, xPt, vAdd(xPt, vScale(J2, jScale)), C_X, 2.8, false, 8);
+      drawLabel(ctx, mode === 'fr' ? 'J = u₂ʷ×r' : 'J₂', pj2[0] + 6, pj2[1], C_X);
+    }
 
-    readout.textContent = [
-      order === 'pr'
-        ? `嵌套: φ_pris(s) ∘ φ_fixed(R₁₂,t₁₂) ∘ φ_rev(θ)`
-        : `嵌套: φ_rev(θ) ∘ φ_fixed(R₁₂,t₁₂) ∘ φ_pris(s)`,
-      `关节 2 锚点 o₂ = [${fmt(o2[0])}, ${fmt(o2[1])}, ${fmt(o2[2])}]`,
-      `世界系子轴 u₂ʷ = [${fmt(u2_w[0])}, ${fmt(u2_w[1])}, ${fmt(u2_w[2])}]`,
-      `J₁ (∂x⁽²⁾/∂q₁) = [${fmt(J1[0])}, ${fmt(J1[1])}, ${fmt(J1[2])}]`,
-      `J₂ (∂x⁽²⁾/∂q₂) = [${fmt(J2[0])}, ${fmt(J2[1])}, ${fmt(J2[2])}]`,
-    ].join('\n');
+    const lines = [];
+    if (mode === 'pf') {
+      lines.push('嵌套①: φ_pris(s) ∘ φ_fixed(R₁₂, t₁₂)  [1 自由度]');
+      lines.push(`安装锚点 o₂ = s·u₁ + t₁₂ = [${fmt(o2[0])}, ${fmt(o2[1])}, ${fmt(o2[2])}]`);
+      lines.push(`固连点 x = s·u₁ + R₁₂X + t₁₂ = [${fmt(xPt[0])}, ${fmt(xPt[1])}, ${fmt(xPt[2])}]`);
+      lines.push(`J = ∂x/∂s = [${fmt(J1[0])}, ${fmt(J1[1])}, ${fmt(J1[2])}]  (固定副不增列)`);
+    } else if (mode === 'fr') {
+      lines.push('嵌套②: φ_fixed(R₁₂, t₁₂) ∘ φ_rev(θ)  [1 自由度]');
+      lines.push(`安装锚点 o₂ = t₁₂ = [${fmt(o2[0])}, ${fmt(o2[1])}, ${fmt(o2[2])}]`);
+      lines.push(`倾转后的世界轴 u₂ʷ = R₁₂u₂ = [${fmt(u2_w[0])}, ${fmt(u2_w[1])}, ${fmt(u2_w[2])}]`);
+      lines.push(`J = ∂x/∂θ = u₂ʷ×r = [${fmt(J2[0])}, ${fmt(J2[1])}, ${fmt(J2[2])}]`);
+    } else if (mode === 'pfr') {
+      lines.push('嵌套③: φ_pris(s) ∘ φ_fixed(R₁₂, t₁₂) ∘ φ_rev(θ)  [2 自由度]');
+      lines.push(`锚点 o₂ = [${fmt(o2[0])}, ${fmt(o2[1])}, ${fmt(o2[2])}]  轴 u₂ʷ = [${fmt(u2_w[0])}, ${fmt(u2_w[1])}, ${fmt(u2_w[2])}]`);
+      lines.push(`J₁ (∂x⁽²⁾/∂s) = [${fmt(J1[0])}, ${fmt(J1[1])}, ${fmt(J1[2])}]`);
+      lines.push(`J₂ (∂x⁽²⁾/∂θ) = [${fmt(J2[0])}, ${fmt(J2[1])}, ${fmt(J2[2])}]`);
+    } else {
+      lines.push('嵌套④: φ_rev(θ) ∘ φ_fixed(R₁₂, t₁₂) ∘ φ_pris(s)  [2 自由度]');
+      lines.push(`锚点 o₂ = [${fmt(o2[0])}, ${fmt(o2[1])}, ${fmt(o2[2])}]  轴 u₂ʷ = [${fmt(u2_w[0])}, ${fmt(u2_w[1])}, ${fmt(u2_w[2])}]`);
+      lines.push(`J₁ (∂x⁽²⁾/∂θ) = [${fmt(J1[0])}, ${fmt(J1[1])}, ${fmt(J1[2])}]`);
+      lines.push(`J₂ (∂x⁽²⁾/∂s) = [${fmt(J2[0])}, ${fmt(J2[1])}, ${fmt(J2[2])}]`);
+    }
+    readout.textContent = lines.join('\n');
   }
 
   window.addEventListener('resize', render);
-  setOrder('pr');
+  setMode('pfr');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

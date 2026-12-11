@@ -11,7 +11,7 @@
   <script defer src="../../vendor/katex/auto-render.min.js"></script>
   <script defer data-manual src="../../vendor/prism/prism-core.min.js"></script>
   <script defer src="../../vendor/prism/prism-python.min.js"></script>
-  <script defer src="detail.js"></script>
+  <script defer src="detail.js?v=3"></script>
   <script defer src="../sympy-runner.js"></script>
 </head>
 <body>
@@ -306,32 +306,34 @@
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图式</span> 透视固定副 $(R_{12}, t_{12})$ 如何把关节 2 安装到连杆 1 上并传递导数</div>
-        <div class="demo-hint">拖拽旋转 3D 视角；调节安装偏置 $t_{12}$ 与安装倾角 $R_{12}$，观察锚点 $o_2$、世界轴 $u_2^w$ 与两条雅可比列 $J^{(2)}_{:,1},\; J^{(2)}_{:,2}$ 如何联动变化</div>
+        <div class="demo-title"><span class="demo-badge">3D 图式</span> 逐层拆解嵌套：移动+固定 / 固定+转动 / 移动+固定+转动</div>
+        <div class="demo-hint">切换各层嵌套，调节 $s$、安装偏置 $t_{12}$、安装倾角 $R_{12}$ 与 $\theta$，观察每一层如何传递锚点、轴向与导数（拖拽旋转 3D 视角）</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:360px; cursor:grab;">
+        <div class="canvas-wrap" style="height:375px; cursor:grab;">
           <canvas id="ad-mount"></canvas>
         </div>
         <div class="controls-panel">
           <div class="btn-group">
-            <button class="btn active" id="adm-pr">① 移动 → 固定 → 转动</button>
-            <button class="btn purple" id="adm-rp">② 转动 → 固定 → 移动</button>
+            <button class="btn" id="adm-pf">① 移动 + 固定</button>
+            <button class="btn" id="adm-fr">② 固定 + 转动</button>
+            <button class="btn active" id="adm-pfr">③ 移动 + 固定 + 转动</button>
+            <button class="btn purple" id="adm-rfp">④ 转动 + 固定 + 移动</button>
           </div>
-          <div class="control-row">
-            <div class="control-label"><span id="adm-lq1">关节 1 参数 $q_1$</span><span class="control-val" id="adm-vq1">0.30</span></div>
+          <div class="control-row" id="adm-rq1">
+            <div class="control-label"><span id="adm-lq1">移动副滑移 s</span><span class="control-val" id="adm-vq1">0.30</span></div>
             <input type="range" id="adm-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
           </div>
-          <div class="control-row">
+          <div class="control-row" id="adm-rt">
             <div class="control-label"><span>固定副偏置 $\|t_{12}\|$（安装位置）</span><span class="control-val" id="adm-vt">0.70</span></div>
             <input type="range" id="adm-t" min="0.0" max="1.0" step="0.05" value="0.70">
           </div>
-          <div class="control-row">
+          <div class="control-row" id="adm-rr">
             <div class="control-label"><span>固定副倾角 $\alpha_{12}$（安装朝向 $R_{12}$）</span><span class="control-val" id="adm-vr">0.55</span></div>
             <input type="range" id="adm-r" min="-1.2" max="1.2" step="0.05" value="0.55">
           </div>
-          <div class="control-row">
-            <div class="control-label"><span id="adm-lq2">关节 2 参数 $q_2$</span><span class="control-val" id="adm-vq2">0.65</span></div>
+          <div class="control-row" id="adm-rq2">
+            <div class="control-label"><span id="adm-lq2">转动副转角 θ (rad)</span><span class="control-val" id="adm-vq2">0.65</span></div>
             <input type="range" id="adm-q2" min="-1.4" max="1.4" step="0.05" value="0.65">
           </div>
           <div class="readout" id="adm-readout"></div>
