@@ -192,8 +192,47 @@ def derive_prismatic_revolute():
     return outputs
 
 
+def derive_tree_hessian_rules():
+    print("\n" + "=" * 72)
+    print("4. Articulated Body (Discrete Optimization): Tree H_geo rules (Rev-Rev & Rev-Pris)")
+    print("=" * 72)
+
+    qa, qb = sp.symbols("q_a q_b", real=True)
+    t = sp.Matrix(sp.symbols("t_x t_y t_z", real=True))
+    X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
+    g = sp.Matrix(sp.symbols("g_x g_y g_z", real=True))
+    ey, ez = sp.Matrix([0, 1, 0]), sp.Matrix([0, 0, 1])
+
+    Ra, Rb = rot(ey, qa), rot(ez, qb)
+    ob, ua, ub = Ra * t, ey, Ra * ez
+
+    # Rev-Rev
+    x_rr = ob + Ra * Rb * X
+    rb = x_rr - ob
+    H_rr_exact = sp.hessian((g.T * x_rr)[0], [qa, qb])
+    G = lambda r: r * g.T - (g.dot(r)) * sp.eye(3)
+    H_rr_rule = sp.Matrix([
+        [(ua.T * G(x_rr) * ua)[0], (ua.T * G(rb) * ub)[0]],
+        [(ua.T * G(rb) * ub)[0],   (ub.T * G(rb) * ub)[0]],
+    ])
+    diff_rr = sp.simplify(H_rr_exact - H_rr_rule)
+    assert diff_rr == sp.zeros(2, 2), f"Rev-Rev mismatch: {diff_rr}"
+
+    # Rev-Pris
+    x_rp = ob + qb * ub + Ra * X
+    H_rp_exact = sp.diff((g.T * x_rp)[0], qa, qb)
+    H_rp_rule = ua.cross(ub).dot(g)
+    diff_rp = sp.simplify(H_rp_exact - H_rp_rule)
+    assert diff_rp == 0, f"Rev-Pris mismatch: {diff_rp}"
+
+    for name, expr in [("H_geo(rev-rev) - rule", diff_rr), ("H_geo(rev-pris)_ab - rule", diff_rp)]:
+        print(f"\n[{name}]")
+        sp.pprint(expr)
+
+
 if __name__ == "__main__":
     derive_single_rigid_body_continuous()
     derive_single_rigid_body_hessian()
     derive_prismatic_revolute()
+    derive_tree_hessian_rules()
     print("\nAll SymPy symbolic assertions passed!")

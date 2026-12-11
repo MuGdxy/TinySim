@@ -26,6 +26,7 @@
       <a href="#a3">4. 任意树状结构</a>
       <a href="#a4">5. 搭出复杂机器人</a>
       <a href="#a5">6. 浮基+转动实测</a>
+      <a href="#a6">7. 离散梯度与 Hessian</a>
     </div>
   </div>
 </nav>
@@ -464,7 +465,7 @@ for k, v in OUT:
   </section>
 
   <!-- SECTION 6: LIVE FLOATING-BASE + REVOLUTE DYNAMICS -->
-  <section class="chapter" id="a5" style="margin-bottom:24px;">
+  <section class="chapter" id="a5">
     <div class="chapter-num">Detail 06</div>
     <h2>放进主教程的统一求解器：1 个自由副 + 2 个转动副 = 太空双臂机器人</h2>
     <p>
@@ -498,6 +499,185 @@ for k, v in OUT:
           <div class="readout" id="ad4-readout"></div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- SECTION 7: DISCRETE-TIME GRADIENT & HESSIAN OF AN ARTICULATED BODY -->
+  <section class="chapter" id="a6" style="margin-bottom:24px;">
+    <div class="chapter-num">Detail 07</div>
+    <h2>离散优化视角：一棵铰链体的 Gradient 与 Hessian 最终长什么样？</h2>
+
+    <div class="fp-strip">
+      <div class="fp-card">
+        <div class="fp-label">1. 我的目标</div>
+        <div class="fp-text">把整棵 $d$ 维树状铰链体放进离散时间优化 $\min_q E(q)$，用牛顿法高效求下一帧状态 $q^{n+1}$。</div>
+      </div>
+      <div class="fp-card missing">
+        <div class="fp-label">2. 缺少什么</div>
+        <div class="fp-text">整机梯度 $\nabla_q E \in \mathbb{R}^d$ 与精确 Hessian $H(q) = H_{\text{GN}} + H_{\text{geo}} \in \mathbb{R}^{d\times d}$——且绝不能靠整机符号展开或 $O(d^3)$ 稠密分解。</div>
+      </div>
+      <div class="fp-card action">
+        <div class="fp-label">3. 所以我怎么做</div>
+        <div class="fp-text">延续 MuJoCo 式树状遍历：梯度从叶到根 $O(N)$ 拉回；Hessian 天然呈现<strong>分支诱导稀疏</strong>，连 $H_{\text{geo}}$ 也只靠 3 条单副规则 + 子树汇总就能按块拼出。</div>
+      </div>
+    </div>
+
+    <p>
+      目标函数与单刚体子页 Detail 05 <strong>完全相同</strong>：$E(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2 + U(x(q))$。
+      记每个质点的欧式残差梯度 $g_{x,i} \equiv \frac{\partial E}{\partial x_i}$、欧式刚度 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2}$，记 $\text{sub}(j)$ 为关节 $j$ 的整棵下游子树。
+    </p>
+
+    <h3>① Gradient $\nabla_q E(q) \in \mathbb{R}^d$：按子树向上汇总的投影</h3>
+    <p>
+      抽象形式依然是 $\nabla_q E = \sum_i J_i^T g_{x,i}$。程序无需显式拼出矩阵 $J$，只需<strong>从叶到根扫一遍树（$O(N)$ 反向拉回）</strong>，把子树残差合力 $F_{\text{sub}(j)} = \sum_{i\in\text{sub}(j)} g_{x,i}$ 与合力矩 $\tau_{\text{sub}(j)} = \sum_{i\in\text{sub}(j)} (x_i - o_j)\times g_{x,i}$ 投影到每个关节的运动方向即可：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>关节 $j$ 类型</th><th>梯度分量 $(\nabla_q E)_j$</th><th>直观含义</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>移动副（1 维）</strong></td><td>$u_j^T F_{\text{sub}(j)}$</td><td>整棵子树的欧式残差合力，沿滑动轴 $u_j$ 投影</td></tr>
+          <tr><td><strong>转动副（1 维）</strong></td><td>$u_j^T \tau_{\text{sub}(j)}$</td><td>整棵子树的欧式残差合力矩，沿转轴 $u_j$ 投影</td></tr>
+          <tr><td><strong>自由副（6 维浮基）</strong></td><td>$\big[F_{\text{all}}^T,\; \tau_{\text{all}}^T\big]^T$</td><td>整台机器人的 6 维总残差力与总残差力矩</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>② Hessian $H(q) = H_{\text{GN}} + H_{\text{geo}} \in \mathbb{R}^{d\times d}$：两块同构的树状稀疏矩阵</h3>
+    <div class="math-card highlight">
+      $$H(q) = \underbrace{\sum_i J_i^T K_{x,i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_i \left(\frac{\partial J_i}{\partial q}\right)^T g_{x,i}}_{H_{\text{geo}}}$$
+    </div>
+    <p>
+      先看宏观结构——以<strong>浮基双臂机器人</strong>（根自由副 + 左臂 3 关节 + 右臂 3 关节）为例，无论是 $H_{\text{GN}}$ 还是 $H_{\text{geo}}$，矩阵都严格呈现<strong>分支诱导稀疏（Branch-Induced Sparsity）</strong>：
+    </p>
+
+    <div class="sparsity-wrap">
+      <div class="sparsity-grid" aria-label="树状分支诱导稀疏矩阵示意图">
+        <div></div>
+        <div class="sp-hdr">根</div><div class="sp-hdr">左1</div><div class="sp-hdr">左2</div><div class="sp-hdr">左3</div><div class="sp-hdr">右1</div><div class="sp-hdr">右2</div><div class="sp-hdr">右3</div>
+
+        <div class="sp-row-lbl">根(6D)</div>
+        <div class="sp-cell root">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div>
+
+        <div class="sp-row-lbl">左1</div>
+        <div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div>
+
+        <div class="sp-row-lbl">左2</div>
+        <div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div>
+
+        <div class="sp-row-lbl">左3</div>
+        <div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell left">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div>
+
+        <div class="sp-row-lbl">右1</div>
+        <div class="sp-cell right">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div>
+
+        <div class="sp-row-lbl">右2</div>
+        <div class="sp-cell right">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div>
+
+        <div class="sp-row-lbl">右3</div>
+        <div class="sp-cell right">■</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell zero">0</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div><div class="sp-cell right">■</div>
+      </div>
+      <div class="sparsity-legend">
+        <strong>为什么 $H_{\text{GN}}$ 与 $H_{\text{geo}}$ 共享同一张稀疏骨架？</strong>
+        <ul>
+          <li><strong>兄弟分支严格为 0</strong>：只要 $a, b$ 互不为祖先（如左臂与右臂、四足的四条腿），$\text{sub}(a)\cap\text{sub}(b)=\varnothing$，所以 $(H_{\text{GN}})_{ab} = (H_{\text{geo}})_{ab} = 0$。</li>
+          <li><strong>零填充 $O(d)$ 求解</strong>：按树拓扑序排列，对该稀疏矩阵做 $LDL^T$ 分解时<strong>零额外填充</strong>，求解牛顿步的复杂度是 $O(d)$ 而非 $O(d^3)$！</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>
+      再看每个非零块 $(a, b)$ 的具体内容（设 $a \preceq b$，即 $a$ 是 $b$ 的祖先或 $a = b$）：
+    </p>
+    <ul>
+      <li><strong>$H_{\text{GN}}$ 块（永远对称半正定）</strong>：$(H_{\text{GN}})_{ab} = \sum_{i\in\text{sub}(b)} J_{i,a}^T K_{x,i} J_{i,b}$。当只有惯性项（$K_{x,i}=\frac{m_i}{\tilde{h}^2}I_3$）时，$H_{\text{GN}} = \frac{1}{\tilde{h}^2} M(q)$ 就是缩放后的树状质量矩阵。</li>
+      <li><strong>$H_{\text{geo}}$ 块（3 条极简规则，与单刚体完全统一）</strong>：定义下游子树 $b$ 的 $3\times 3$ 残差张量
+        $$\mathcal{G}_b \equiv \sum_{i \in \text{sub}(b)} \Big(r_{ib}\, g_{x,i}^T - (g_{x,i}\cdot r_{ib}) I_3\Big) \qquad (r_{ib} = x_i - o_b)$$
+        则对任意祖先-子孙对 $a \preceq b$，$(H_{\text{geo}})_{ab} = (H_{\text{geo}})_{ba}^T$ 只有 3 种情况：
+      </li>
+    </ul>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>上游祖先 $a$</th><th>下游子孙 $b$（含 $a=b$）</th><th>精确几何刚度块 $(H_{\text{geo}})_{ab}$</th><th>几何直觉</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>移动副</strong>（或自由副平移）</td><td>任意关节 $b$</td><td><strong>$0$</strong></td><td>动上游平移不改变任何下游轴向 $u_b$ 或相对向量 $r_{ib}$</td></tr>
+          <tr><td><strong>转动副</strong>（轴 $u_a$）</td><td><strong>移动副</strong>（轴 $u_b$）</td><td>$(u_a \times u_b)^T F_{\text{sub}(b)}$</td><td>上游旋转改变了下游滑动轴方向：$\frac{\partial u_b}{\partial q_a} = u_a \times u_b$</td></tr>
+          <tr><td><strong>转动副</strong>（轴 $u_a$）</td><td><strong>转动副</strong>（轴 $u_b$）</td><td>$u_a^T\, \mathcal{G}_b\, u_b$</td><td>上游旋转带着下游 $J_{i,b}$ 刚性转：$\frac{\partial J_{i,b}}{\partial q_a} = u_a\times(u_b\times r_{ib})$</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:14px; color:var(--ink-muted);">
+      注：当根部是 6 维自由副且取 $a=b=\text{root}$ 时，把 $u_a, u_b$ 换为 $I_3$ 并取对称部分 $\frac{1}{2}(\mathcal{G}_{\text{root}} + \mathcal{G}_{\text{root}}^T)$，立刻退化为单刚体子页 Detail 05 的 $H_{\text{geo}}^{\text{rot}} = \sum(\frac{g_i r_i^T + r_i g_i^T}{2} - (g_i\cdot r_i)I_3)$！
+    </p>
+
+    <div class="sympy-card collapsed" id="sympy-tree-hess">
+      <div class="sympy-header">
+        <div class="sympy-title"><span class="sympy-badge">SymPy 验证 4</span> 验证 3D 树状 $H_{\text{geo}}$ 的两条非零规则（转动-转动 &amp; 转动-移动，差值严格为 0）</div>
+        <div class="sympy-actions">
+          <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
+          <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
+          <button class="sympy-btn sympy-reset" type="button">↺ 重置</button>
+          <button class="sympy-btn sympy-copy" type="button">📋 复制</button>
+        </div>
+      </div>
+      <div class="sympy-body">
+      <textarea class="sympy-code" spellcheck="false">import sympy as sp
+
+def skew(v):
+    return sp.Matrix([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+def rot(u, th):
+    K = skew(u)
+    return sp.eye(3) + sp.sin(th) * K + (1 - sp.cos(th)) * K * K
+
+# General 3D 2-joint pair: upstream Revolute(ey, q_a) -> offset t -> downstream joint b
+qa, qb = sp.symbols("q_a q_b", real=True)
+t = sp.Matrix(sp.symbols("t_x t_y t_z", real=True))
+X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
+g = sp.Matrix(sp.symbols("g_x g_y g_z", real=True))
+ey, ez = sp.Matrix([0, 1, 0]), sp.Matrix([0, 0, 1])
+
+Ra, Rb = rot(ey, qa), rot(ez, qb)
+ob, ua, ub = Ra * t, ey, Ra * ez
+
+# Case A: Revolute (a) -> Revolute (b)
+x_rr = ob + Ra * Rb * X
+rb = x_rr - ob
+H_rr_exact = sp.hessian((g.T * x_rr)[0], [qa, qb])
+G = lambda r: r * g.T - (g.dot(r)) * sp.eye(3)
+H_rr_rule = sp.Matrix([
+    [(ua.T * G(x_rr) * ua)[0], (ua.T * G(rb) * ub)[0]],
+    [(ua.T * G(rb) * ub)[0],   (ub.T * G(rb) * ub)[0]],
+])
+
+# Case B: Revolute (a) -> Prismatic (b)
+x_rp = ob + qb * ub + Ra * X
+H_rp_ab_exact = sp.diff((g.T * x_rp)[0], qa, qb)
+H_rp_ab_rule = ua.cross(ub).dot(g)
+
+OUT = [
+    (r"H_{\text{geo}}^{\text{rev-rev}} - H_{\text{rule}}", sp.simplify(H_rr_exact - H_rr_rule)),
+    (r"(H_{\text{geo}}^{\text{rev-pris}})_{ab} - (u_a\times u_b)^T g", sp.simplify(H_rp_ab_exact - H_rp_ab_rule)),
+]
+for k, v in OUT:
+    print(k, "=", v)</textarea>
+      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可调用浏览器 Pyodide 实时验证任意 3D 关节对的 $H_{\text{geo}}$ 规则。</div>
+      <div class="sympy-output">
+        <div class="sympy-out-badge">预验证输出（离线可读）</div>
+        <div class="sympy-eq-row">$$H_{\text{geo}}^{\text{rev-rev}} - H_{\text{rule}} = \left[\begin{matrix}0 & 0\\0 & 0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$(H_{\text{geo}}^{\text{rev-pris}})_{ab} - (u_a\times u_b)^T g = 0$$</div>
+      </div>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">工程实践中的两大架构取舍</span>
+      <strong>1. 什么时候稀疏性会被打破？</strong> 只有出现<strong>跨分支交互</strong>（例如左手抓右手形成闭环、双脚同时接触同一柔体/障碍物、跨分支弹簧）时，才会在对应分支之间添上少量低秩块（如 $C^T K_c C$）；其余绝大多数块仍保持为 0。<br>
+      <strong>2. 要不要带 $H_{\text{geo}}$？</strong> MuJoCo 与实时机器人控制常直接省去 $H_{\text{geo}}$（只用天然正定的 $H_{\text{GN}}$，甚至冻结 $M(q^n)$ 变成凸 QP），换取零投影开销与极致单步速度；而高精度隐式仿真 / IPC Projected Newton 会保留 $H_{\text{GN}} + H_{\text{geo}}$ 并做 SPD 正定投影 + 线搜索，换取大步长下的 2–3 步二次收敛。
     </div>
 
     <a class="subpage-card" href="../#ch4">
