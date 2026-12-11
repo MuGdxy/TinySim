@@ -58,16 +58,12 @@
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">把每个刚体变换打包成 $4\times 4$ 齐次矩阵 $T(q_k)$（方便连续相乘），只定义 <strong>4 种原子运动副</strong>。</div>
+        <div class="fp-text">每个基本副定义为一个三维点映射 $\phi(q_k;\, y) \in \mathbb{R}^3$，只需 <strong>4 种原子运动副</strong>。</div>
       </div>
     </div>
 
     <p>
-      把父坐标系到子坐标系的刚体变换统一写成 $4\times 4$ 齐次矩阵（把旋转 $R \in \mathbb{R}^{3\times 3}$ 与平移 $t \in \mathbb{R}^3$ 打包，使两次变换的复合退化为矩阵相乘）：
-      $$T(q_k) = \begin{bmatrix} R(q_k) & t(q_k) \\ 0 & 1 \end{bmatrix}, \qquad T_1 T_2 = \begin{bmatrix} R_1 R_2 & R_1 t_2 + t_1 \\ 0 & 1 \end{bmatrix}$$
-    </p>
-    <p>
-      只需要下面 <strong>4 种原子变换 $T_{\text{joint}}(q_k)$</strong>，就足够搭出工程中几乎所有的刚性铰链结构：
+      每个运动副的作用本质上是一个函数 $\phi(q_k;\, y)$：输入当前关节参数 $q_k$ 与子坐标系下的任意三维点 $y \in \mathbb{R}^3$，输出该点在父坐标系下的三维位置。工程中几乎所有刚性铰链结构，都可以由下面 <strong>4 种原子映射</strong>搭建出来：
     </p>
     <div class="table-wrap">
       <table>
@@ -75,7 +71,7 @@
           <tr>
             <th>基本运动副</th>
             <th>参数 $q_k$（维度）</th>
-            <th>变换矩阵 $T_{\text{joint}}(q_k)$</th>
+            <th>局部点映射 $\phi(q_k;\, y) \in \mathbb{R}^3$</th>
             <th>角色与直观例子</th>
           </tr>
         </thead>
@@ -83,25 +79,25 @@
           <tr>
             <td><span class="tag-q">1. 固定副（Fixed）</span></td>
             <td>无（<strong>0 维</strong>）</td>
-            <td>$\begin{bmatrix} R_0 & t_0 \\ 0 & 1 \end{bmatrix}$（常量）</td>
+            <td>$R_0\, y + t_0$（常旋转与常偏移）</td>
             <td>刚性焊死；决定连杆长度、安装偏置与倾角，把两个活动副隔开</td>
           </tr>
           <tr>
             <td><span class="tag-x">2. 转动副（Revolute）</span></td>
             <td>转角 $\theta$（<strong>1 维</strong>）</td>
-            <td>$\begin{bmatrix} \operatorname{Rot}(u, \theta) & 0 \\ 0 & 1 \end{bmatrix}$</td>
+            <td>$\operatorname{Rot}(u, \theta)\, y$</td>
             <td>绕给定单位轴 $u$ 旋转；门铰链、肘关节、轮轴</td>
           </tr>
           <tr>
             <td><span class="tag-c">3. 移动副（Prismatic）</span></td>
             <td>位移 $s$（<strong>1 维</strong>）</td>
-            <td>$\begin{bmatrix} I_3 & s\,u \\ 0 & 1 \end{bmatrix}$</td>
+            <td>$y + s\, u$</td>
             <td>沿给定单位轴 $u$ 直线滑动；液压缸、直线导轨、伸缩臂</td>
           </tr>
           <tr>
             <td><span class="tag-loop">4. 自由副（Free）</span></td>
             <td>位姿 $(p, R)$（<strong>6 维</strong>）</td>
-            <td>$\begin{bmatrix} R & p \\ 0 & 1 \end{bmatrix}$</td>
+            <td>$R\, y + p$</td>
             <td>无约束 6 自由度；独立单刚体，或四足/人形/飞行机器人的<strong>浮基根节点</strong></td>
           </tr>
         </tbody>
@@ -110,8 +106,8 @@
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 1</span> 检视 4 种原子运动副的变换 $T_{\text{joint}}(q_k)$</div>
-        <div class="demo-hint">切换 4 种基本副，拖动参数，观察子刚体相对父坐标系的运动与 $4\times 4$ 矩阵变化</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 1</span> 检视 4 种原子运动副的局部映射 $\phi(q_k;\, y)$</div>
+        <div class="demo-hint">切换 4 种基本副，拖动参数，观察子刚体相对父坐标系的运动与对应的刚体变换</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:330px; cursor:grab;">
@@ -160,12 +156,15 @@
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">把 1 维基本副用矩阵乘法按顺序串联，直接得到复合变换 $T_{\text{comp}}(q)$。</div>
+        <div class="fp-text">把 1 维基本副的函数直接<strong>逐层嵌套</strong>，得到复合映射 $\phi_{\text{comp}}(q;\, y)$。</div>
       </div>
     </div>
 
+    <p>
+      把多个运动副串联在一起，第一性的数学表达就是<strong>函数嵌套</strong>——把子关节输出的三维点直接作为父关节的输入：
+    </p>
     <div class="math-card highlight">
-      $$T_{\text{comp}}(q_1, q_2, \dots) = T_{\text{prim}, 1}(q_1) \cdot T_{\text{prim}, 2}(q_2) \cdots$$
+      $$\phi_{\text{comp}}(q_1, q_2, \dots;\, y) = \phi_1\Big(q_1;\; \phi_2\big(q_2;\; \cdots\, y \,\cdots\big)\Big)$$
     </div>
     <ul>
       <li><strong>圆柱副（Cylindrical，2 维）</strong> $= \operatorname{Pris}(u) \circ \operatorname{Rev}(u)$（沿轴 $u$ 滑动 + 绕同一轴 $u$ 旋转）；</li>
@@ -173,15 +172,23 @@
       <li><strong>万向节（Universal，2 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y)$（两个正交转动副零距离串联）；</li>
       <li><strong>三轴球铰（Spherical，3 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y) \circ \operatorname{Rev}(z)$（三个正交转动副交于同一点串联；工程上为消除万向锁常直接用 $SO(3)$ 局部指数映射表示，但其局部 3 维自由度完全一致）。</li>
     </ul>
+
+    <div class="callout amber">
+      <span class="callout-title">工程上的代数巧合：为什么刚体代码常把函数嵌套写成 $4\times 4$ 齐次矩阵乘法？</span>
+      这 4 种刚体基本副碰巧全都是<strong>仿射映射</strong> $\phi(y) = R\, y + t$。两个仿射映射嵌套展开后为 $\phi_1(\phi_2(y)) = R_1(R_2 y + t_2) + t_1 = (R_1 R_2)y + (R_1 t_2 + t_1)$，恰好等价于把 $(R, t)$ 塞进 $4\times 4$ 增广矩阵做矩阵相乘：
+      $$T_k = \begin{bmatrix} R_k & t_k \\ 0 & 1 \end{bmatrix}, \qquad T_1 T_2 \begin{bmatrix} y \\ 1 \end{bmatrix} = \begin{bmatrix} R_1 R_2 & R_1 t_2 + t_1 \\ 0 & 1 \end{bmatrix}\begin{bmatrix} y \\ 1 \end{bmatrix} = \begin{bmatrix} \phi_1(\phi_2(y)) \\ 1 \end{bmatrix}$$
+      因此刚体引擎常用 $T_1 T_2 \cdots$ 简化实现；但齐次矩阵只是仿射映射的特殊巧合——一旦系统包含非仿射变形（例如柔体弯曲），$4\times 4$ 矩阵失效，而<strong>函数嵌套</strong>依然成立。
+    </div>
+
     <div class="callout blue">
-      <span class="callout-title">“连杆”甚至也不是什么特殊结构：</span>
-      连杆在运动学树里就是夹在两个活动副之间的一个<strong>固定副（Fixed）</strong> $T_{\text{off}}$（给出偏移向量 $t_0$），再往这个坐标系上挂一群质点 $X_i$！
+      <span class="callout-title">“连杆”同样只是嵌套链里的一环：</span>
+      连杆在运动学树里就是夹在两个活动副之间的一个<strong>固定副（Fixed）</strong> $\phi_{\text{off}}(y) = R_0 y + t_0$，再往该局部坐标系上挂一群物质点 $X_i$。
     </div>
 
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">细节交互 2</span> 拆解复杂关节：看 1 维基本副如何串联出 2–3 维复杂关节</div>
-        <div class="demo-hint">切换复合关节，观察中间虚框坐标系 $T_1 \to T_1 T_2 \to T_1 T_2 T_3$ 如何逐级叠加</div>
+        <div class="demo-hint">切换复合关节，观察中间虚框坐标系 $\phi_1 \to \phi_1\circ\phi_2 \to \phi_1\circ\phi_2\circ\phi_3$ 如何逐级嵌套叠加</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:330px; cursor:grab;">
@@ -253,7 +260,7 @@
       </li>
     </ul>
     <p>
-      把连杆 2（转动副）挂在连杆 1（移动副）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射为函数复合（等价于齐次矩阵相乘 $T_2(s,\theta) = T_{\text{pris}}(u_1, s)\cdot T_{\text{rev}}(u_2, \theta)$）：
+      把连杆 2（转动副）挂在连杆 1（移动副）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射就是<strong>函数嵌套</strong>：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
@@ -264,7 +271,7 @@
 
     <h3>第二步：运动学前推（根 $\to$ 叶）</h3>
     <p>
-      记 $y = \phi_2(\theta;\, X) = r_{\text{local}}$，对 $x^{(1)} = \phi_1(s;\, X)$ 与 $x^{(2)} = \phi_1(s;\, y)$ 应用链式法则：
+      记 $y(\theta) = \phi_2(\theta;\, X) = r_{\text{local}}$。虽然 $\phi_1$ 自己的自由度只有 $s$，但在嵌套 $x^{(2)} = \phi_1(s;\, y(\theta))$ 中，传入的 $y$ 随子自由度 $\theta$ 运动——因此链式法则中出现 $\frac{\partial \phi_1}{\partial y}$，它刻画<strong>父变换如何把子连杆的局部位移 $\delta y$ 传递到世界坐标系</strong>：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
@@ -446,10 +453,13 @@ for k, v in OUT:
     </div>
 
     <p>
-      给定物质点唯一标识 $X \in \Omega_0 = \bigsqcup_k \Omega_{0,k}$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是整台机器人的前向映射永远只有这一行：
+      给定物质点唯一标识 $X \in \Omega_0 = \bigsqcup_k \Omega_{0,k}$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$。记 $\Phi_k(q;\, y)$ 为从根节点一路嵌套到连杆 $k$ 的复合映射，整台机器人的前向映射只有一行递推：
     </p>
     <div class="math-card highlight">
-      $$T_k(q) = T_{p(k)}(q) \cdot \underbrace{T_{\text{fixed}, k}}_{\text{offset}} \cdot \underbrace{T_{\text{joint}, k}(q_k)}_{\text{primitive}}, \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
+      $$\Phi_k(q;\, y) = \Phi_{p(k)}\Big(q;\; \phi_{\text{fixed}, k}\big(\phi_{\text{joint}, k}(q_k;\, y)\big)\Big), \qquad x(q;\, X) = \Phi_{k(X)}(q;\, X_{\text{local}})$$
+      <div class="math-note">
+        在纯刚体情形下，利用仿射巧合可将上述函数嵌套写成 $4\times 4$ 齐次矩阵递推 $T_k(q) = T_{p(k)}(q)\cdot T_{\text{fixed}, k}\cdot T_{\text{joint}, k}(q_k)$。
+      </div>
     </div>
     <p>
       把上面这行递推交给自动微分，任意质点 $x$ 对任意关节 $j$ 的雅可比列块 $J_{x, j} = \frac{\partial x}{\partial q_j}$ 永远长成下面这张 5 行结果表（记 $o_j, u_j$ 为关节 $j$ 当前在世界坐标系中的原点与轴向）：

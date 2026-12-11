@@ -186,13 +186,16 @@
       一提到机械臂或人形机器人，传统教材立刻抛出几十页坐标变换、局部加速度递推和繁杂的下标。但从 $q \mapsto x(q)$ 的抽象视角看，<strong>任意复杂的树状铰链体只是一条极简的映射复合链</strong>。
     </p>
     <p>
-      把铰链体看作一棵树：根连杆编号为 $0$，整台机器人的 <strong>Rest Shape $\Omega_0 = \bigsqcup_k \Omega_{0,k}$</strong> 由各连杆互不重叠的参考区域拼成——因此给出一个唯一标识 $X \in \Omega_0$，就自动知道了它属于哪一根连杆 $k(X)$ 以及它在该连杆上的固定局部位置。只要给每个关节定义一个只依赖它自己参数 $q_k$ 的局部刚体变换 $T_{\text{joint},k}(q_k)$，那么物质点 $X$ 的三维欧式位置就是<strong>从根到 $k(X)$ 把变换一路乘下来</strong>：
+      把铰链体看作一棵树：根连杆编号为 $0$，整台机器人的 <strong>Rest Shape $\Omega_0 = \bigsqcup_k \Omega_{0,k}$</strong> 由各连杆互不重叠的参考区域拼成——给出一个唯一标识 $X \in \Omega_0$，就唯一确定它属于哪一根连杆 $k(X)$ 以及它在该连杆上的固定局部位置。每个关节只需定义一个只依赖自身参数 $q_k$ 的局部点映射 $\phi_{\text{joint},k}(q_k;\, y)$，物质点 $X$ 的三维欧式位置就是<strong>从根到 $k(X)$ 逐层函数嵌套</strong>：
     </p>
     <div class="math-card highlight">
-      $$T_k(q) = T_{p(k)}(q)\,\cdot\,T_{\text{joint},k}(q_k), \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
+      $$\Phi_k(q;\, y) = \Phi_{p(k)}\big(q;\, \phi_{\text{joint},k}(q_k;\, y)\big), \qquad x(q;\, X) = \Phi_{k(X)}(q;\, X_{\text{local}})$$
+      <div class="math-note">
+        因为刚体映射恰好都是仿射变换 $R y + t$，工程代码常把上述函数嵌套等价写成 $4\times 4$ 齐次矩阵连乘 $T_k(q) = T_{p(k)}(q)\cdot T_{\text{joint},k}(q_k)$。
+      </div>
     </div>
     <p>
-      不同种类的关节在动力学里<strong>没有任何特殊公式</strong>——它们只是 $T_{\text{joint},k}(q_k)$ 的不同模板：
+      不同种类的关节在动力学里<strong>没有任何特殊公式</strong>——它们只是局部映射 $\phi_{\text{joint},k}(q_k;\, y)$ 的不同模板：
     </p>
     <div class="table-wrap">
       <table>
@@ -200,7 +203,7 @@
           <tr>
             <th>关节类型</th>
             <th>参数 $q_k$ 维度</th>
-            <th>局部变换 $T_{\text{joint},k}(q_k)$</th>
+            <th>局部映射 $\phi_{\text{joint},k}(q_k;\, y)$</th>
             <th>本质含义</th>
           </tr>
         </thead>
