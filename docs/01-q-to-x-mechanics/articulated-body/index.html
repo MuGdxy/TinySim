@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>细节子页：铰链体（Articulated Body）的 4 种基本副与积木组合</title>
+  <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="../style.css">
+  <script defer src="../../vendor/katex/katex.min.js"></script>
+  <script defer src="../../vendor/katex/auto-render.min.js"></script>
+  <script defer src="detail.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="back-link" href="../">← 返回主教程</a>
+    <div class="nav-links">
+      <a href="#a1">1. 四种基本副</a>
+      <a href="#a2">2. 串联复杂关节</a>
+      <a href="#a-pr">3. 剖析:移动+转动</a>
+      <a href="#a3">4. 树状复合与J(q)</a>
+      <a href="#a4">5. 搭出复杂机器人</a>
+      <a href="#a5">6. 浮基+转动实测</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="top">
+
+  <header class="hero">
+    <span class="eyebrow">主教程第 3 章 · 配套细节子页面</span>
+    <h1>铰链体（Articulated Body）的积木哲学：<br>只需 4 种最基本运动副，组合出一切复杂结构</h1>
+    <p class="hero-lead">
+      在<a href="../#ch3" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，我们把铰链体的 <strong>Rest Shape</strong> 写成各连杆互不重叠的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$，并把整台机器人统一为一个映射 $x = x(q;\, X)$。
+      这一页专门拆开它的内部构造：无论多复杂的机械臂、四足还是人形机器人，底层其实都只需要 <strong>4 种原子运动副（自由副、固定副、转动副、移动副）</strong>，再用矩阵乘法串联/分叉，就能搭出整个机器人世界。
+    </p>
+  </header>
+
+  <!-- SECTION 1: 4 PRIMITIVE JOINTS -->
+  <section class="chapter" id="a1">
+    <div class="chapter-num">Detail 01</div>
+    <h2>所有复杂结构的 4 块原子积木：自由副、固定副、转动副、移动副</h2>
+    <p>
+      把一个父坐标系到子坐标系的刚体变换写成 $4\times 4$ 齐次矩阵（不过是把旋转 $R \in \mathbb{R}^{3\times 3}$ 和平移 $t \in \mathbb{R}^3$ 打包在一起，方便连续相乘）：
+      $$T(q_k) = \begin{bmatrix} R(q_k) & t(q_k) \\ 0 & 1 \end{bmatrix}, \qquad T_1 T_2 = \begin{bmatrix} R_1 R_2 & R_1 t_2 + t_1 \\ 0 & 1 \end{bmatrix}$$
+    </p>
+    <p>
+      只需要定义下面 <strong>4 种最基本的局部变换 $T_{\text{joint}}(q_k)$</strong>，就足够拼出工程中几乎所有的刚性铰链结构：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>基本运动副</th>
+            <th>参数 $q_k$（维度）</th>
+            <th>变换矩阵 $T_{\text{joint}}(q_k)$</th>
+            <th>角色与直观例子</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag-q">1. 固定副（Fixed）</span></td>
+            <td>无（<strong>0 维</strong>）</td>
+            <td>$\begin{bmatrix} R_0 & t_0 \\ 0 & 1 \end{bmatrix}$（常量）</td>
+            <td>刚性焊死；决定连杆长度、安装偏置与倾角，把两个活动副隔开</td>
+          </tr>
+          <tr>
+            <td><span class="tag-x">2. 转动副（Revolute）</span></td>
+            <td>转角 $\theta$（<strong>1 维</strong>）</td>
+            <td>$\begin{bmatrix} \operatorname{Rot}(u, \theta) & 0 \\ 0 & 1 \end{bmatrix}$</td>
+            <td>绕给定单位轴 $u$ 旋转；门铰链、肘关节、轮轴</td>
+          </tr>
+          <tr>
+            <td><span class="tag-c">3. 移动副（Prismatic）</span></td>
+            <td>位移 $s$（<strong>1 维</strong>）</td>
+            <td>$\begin{bmatrix} I_3 & s\,u \\ 0 & 1 \end{bmatrix}$</td>
+            <td>沿给定单位轴 $u$ 直线滑动；液压缸、直线导轨、伸缩臂</td>
+          </tr>
+          <tr>
+            <td><span class="tag-loop">4. 自由副（Free）</span></td>
+            <td>位姿 $(p, R)$（<strong>6 维</strong>）</td>
+            <td>$\begin{bmatrix} R & p \\ 0 & 1 \end{bmatrix}$</td>
+            <td>无约束 6 自由度；独立单刚体，或四足/人形/飞行机器人的<strong>浮基根节点</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">细节交互 1</span> 检视 4 种原子运动副的变换 $T_{\text{joint}}(q_k)$</div>
+        <div class="demo-hint">切换 4 种基本副，拖动参数，观察子刚体相对父坐标系的运动与 $4\times 4$ 矩阵变化</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:330px; cursor:grab;">
+          <canvas id="ad1"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="btn-group">
+            <button class="btn" id="ad1-fixed">固定副 (0维)</button>
+            <button class="btn active" id="ad1-rev">转动副 (1维)</button>
+            <button class="btn amber" id="ad1-pris">移动副 (1维)</button>
+            <button class="btn purple" id="ad1-free">自由副 (6维)</button>
+          </div>
+          <div id="ad1-sliders">
+            <div class="control-row" id="ad1-r1">
+              <div class="control-label"><span id="ad1-l1">转角 θ (rad)</span><span class="control-val" id="ad1-v1">0.75</span></div>
+              <input type="range" id="ad1-s1" min="-3.14" max="3.14" step="0.05" value="0.75">
+            </div>
+            <div class="control-row" id="ad1-r2" style="display:none;">
+              <div class="control-label"><span id="ad1-l2">平移 p_y</span><span class="control-val" id="ad1-v2">0.20</span></div>
+              <input type="range" id="ad1-s2" min="-0.8" max="0.8" step="0.05" value="0.2">
+            </div>
+            <div class="control-row" id="ad1-r3" style="display:none;">
+              <div class="control-label"><span id="ad1-l3">旋转 β</span><span class="control-val" id="ad1-v3">0.50</span></div>
+              <input type="range" id="ad1-s3" min="-3.14" max="3.14" step="0.05" value="0.5">
+            </div>
+          </div>
+          <div class="readout" id="ad1-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: COMPOSITE JOINTS -->
+  <section class="chapter" id="a2">
+    <div class="chapter-num">Detail 02</div>
+    <h2>为什么不需要背几十种复杂关节？它们全是基本副的串联复合！</h2>
+    <p>
+      机械原理教材里经常列出十几种名字各异的关节：圆柱副、平面副、十字万向节、三轴球铰、螺旋副……
+      但在 $q \mapsto x(q)$ 的抽象里，<strong>你根本不需要为它们单写任何新公式</strong>——把上面的 1 维基本副（转动副、移动副）按顺序做矩阵乘法复合，复杂关节立刻自动长出来：
+    </p>
+    <div class="math-card highlight">
+      $$T_{\text{复合}}(q_1, q_2, \dots) = T_{\text{基本}, 1}(q_1) \cdot T_{\text{基本}, 2}(q_2) \cdots$$
+    </div>
+    <ul>
+      <li><strong>圆柱副（Cylindrical，2 维）</strong> $= \text{移动副}(u) \circ \text{转动副}(u)$（沿轴 $u$ 滑动 + 绕同一轴 $u$ 旋转）；</li>
+      <li><strong>平面副（Planar，3 维）</strong> $= \text{移动副}(x) \circ \text{移动副}(y) \circ \text{转动副}(z)$（在平面内任意滑移与转动）；</li>
+      <li><strong>万向节（Universal，2 维）</strong> $= \text{转动副}(x) \circ \text{转动副}(y)$（两个正交转动副零距离串联）；</li>
+      <li><strong>三轴球铰（Spherical，3 维）</strong> $= \text{转动副}(x) \circ \text{转动副}(y) \circ \text{转动副}(z)$（三个正交转动副交于同一点串联；工程上为了彻底消除万向锁，常直接用一个 $SO(3)$ 旋转矩阵/四元数表示，但其局部自由度与三正交转动副完全一致）。</li>
+    </ul>
+    <div class="callout blue">
+      <span class="callout-title">“连杆”甚至也不是什么特殊结构：</span>
+      连杆在运动学树里就是夹在两个活动副之间的一个<strong>固定副（Fixed）</strong> $T_{\text{off}}$（给出偏移向量 $t_0$），再往这个坐标系上挂一群质点 $X_i$！
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">细节交互 2</span> 拆解复杂关节：看 1 维基本副如何串联出 2–3 维复杂关节</div>
+        <div class="demo-hint">切换复合关节，观察中间虚框坐标系 $T_1 \to T_1 T_2 \to T_1 T_2 T_3$ 如何逐级叠加</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:330px; cursor:grab;">
+          <canvas id="ad2"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="btn-group">
+            <button class="btn active" id="ad2-cyl">圆柱副 (移+转)</button>
+            <button class="btn" id="ad2-planar">平面副 (移+移+转)</button>
+            <button class="btn" id="ad2-univ">万向节 (转X+转Y)</button>
+            <button class="btn purple" id="ad2-sph">三轴球铰 (转X+Y+Z)</button>
+          </div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span id="ad2-l1">q₁</span><span class="control-val" id="ad2-v1">0.40</span></div>
+              <input type="range" id="ad2-s1" min="-1.5" max="1.5" step="0.05" value="0.4">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span id="ad2-l2">q₂</span><span class="control-val" id="ad2-v2">0.80</span></div>
+              <input type="range" id="ad2-s2" min="-1.5" max="1.5" step="0.05" value="0.8">
+            </div>
+            <div class="control-row" id="ad2-r3">
+              <div class="control-label"><span id="ad2-l3">q₃</span><span class="control-val" id="ad2-v3">0.50</span></div>
+              <input type="range" id="ad2-s3" min="-1.5" max="1.5" step="0.05" value="0.5">
+            </div>
+          </div>
+          <div class="readout" id="ad2-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 (NEW): WORKED EXAMPLE — PRISMATIC + REVOLUTE COMPOSABILITY -->
+  <section class="chapter" id="a-pr">
+    <div class="chapter-num">Detail 03</div>
+    <h2>剖析一次完整组合：移动副 + 转动副如何靠“复合 + 链式法则”自动长出动力学</h2>
+    <p>
+      铰链体之所以能像乐高一样自由拼接、且动力学方程一行不改，靠的恰好是三步极其干净的数学机制：
+      <strong>① 刚体变换复合</strong>、<strong>② 正反链式求导法则（前推 / 拉回）</strong>、<strong>③ 欧式能量的可加性</strong>。
+      下面用最经典的 2 自由度组合——<strong>移动副（滑块 $q_1 = s$）+ 转动副（摆臂 $q_2 = \theta$）</strong>——把每一步完全摊开。
+    </p>
+
+    <h3>第一步：前向几何 = 函数复合（$SE(3)$ 封闭相乘）</h3>
+    <p>
+      滑块沿世界 $X$ 轴 $e_x$ 滑动，摆臂挂在滑块原点上绕 $Z$ 轴 $e_z$ 转动：
+    </p>
+    <ul>
+      <li><strong>连杆 1（滑块）</strong>只经过移动副 $\phi_1$：
+        $$T_1(s) = \begin{bmatrix} I_3 & s\,e_x \\ 0 & 1 \end{bmatrix} \quad\Longrightarrow\quad x^{(1)}(s, X) = \phi_1(s, X) = s\,e_x + X$$
+      </li>
+      <li><strong>连杆 2（摆臂）</strong>先经过局部转动副 $\phi_2(\theta, X) = R_z(\theta)X$，再整体套上父节点移动副 $\phi_1$（矩阵直接相乘）：
+        $$T_2(s, \theta) = T_1(s)\cdot T_{\text{joint},2}(\theta) = \begin{bmatrix} R_z(\theta) & s\,e_x \\ 0 & 1 \end{bmatrix} \quad\Longrightarrow\quad x^{(2)}(s, \theta, X) = \phi_1\big(s,\,\phi_2(\theta, X)\big) = s\,e_x + R_z(\theta) X$$
+      </li>
+    </ul>
+
+    <h3>第二步：正向链式法则（前推 / Pushforward）—— 速度从根传向叶</h3>
+    <p>
+      记 $y = \phi_2(\theta, X) = R_z(\theta)X \equiv r$。直接对复合函数 $x^{(2)} = \phi_1(s, y)$ 求一次导，<strong>链式法则自动把两个基本副的局部导数拼成雅可比 $J$</strong>：
+    </p>
+    <div class="math-card highlight">
+      $$\dot{x}^{(1)} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix}\dot{s} \\ \dot{\theta}\end{bmatrix},
+      \qquad
+      \dot{x}^{(2)} = \underbrace{\frac{\partial \phi_1}{\partial s}}_{e_x}\dot{s} + \underbrace{\frac{\partial \phi_1}{\partial y}}_{I_3}\underbrace{\frac{\partial \phi_2}{\partial \theta}}_{e_z\times r}\dot{\theta}
+      = \underbrace{\begin{bmatrix} e_x & e_z \times r \end{bmatrix}}_{J^{(2)}} \begin{bmatrix}\dot{s} \\ \dot{\theta}\end{bmatrix}$$
+      <div class="math-note">
+        如果父节点本身还带旋转 $R_1$，链式法则里的 $\frac{\partial \phi_1}{\partial y} = R_1$ 会自动把子关节轴转到世界坐标系 $u_2 = R_1 e_z$——整个过程完全机械、无须任何人为推导。
+      </div>
+    </div>
+
+    <h3>第三步：反向链式法则（拉回 / Pullback）+ 欧式可加性 —— 力与惯性耦合自动汇总</h3>
+    <p>
+      现在欧式外力 $f^{(1)}$ 作用在滑块上，$f^{(2)}$ 作用在摆臂上。把力沿转置矩阵 $J^T$ 拉回参数空间，并把两块连杆的贡献直接相加：
+    </p>
+    <div class="math-card">
+      $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
+      = \begin{bmatrix} \sum e_x^T f_i^{(1)} + \sum e_x^T f_j^{(2)} \\ \sum (e_z \times r_j)^T f_j^{(2)} \end{bmatrix}$$
+      <div class="math-note">
+        看清反向传递的路径：<strong>摆臂末端受到的欧式外力 $f^{(2)}$</strong>，先在转动副上投影出力矩 $(e_z\times r)^T f^{(2)}$，接着顺着链式法则一路“流回”父节点移动副，贡献 $e_x^T f^{(2)}$！而滑块上的力 $f^{(1)}$ 因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点。
+      </div>
+    </div>
+    <p>
+      同样地，质量矩阵 $M(s, \theta) = J^T W J$ 也只是把两块连杆的拉回直接相加（记摆臂总质量 $m_2$、质心相对转轴向量 $r_c$、摆臂绕转轴惯量 $I_2$，注意 $e_x^T(e_z\times r_c) = -r_{cy}$）：
+    </p>
+    <div class="math-card highlight">
+      $$M(s, \theta) = \underbrace{\begin{bmatrix} m_1 & 0 \\ 0 & 0 \end{bmatrix}}_{(J^{(1)})^T W_1 J^{(1)}} \;+\; \underbrace{\begin{bmatrix} m_2 & -m_2 r_{cy} \\ -m_2 r_{cy} & I_2 \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}} \;=\; \begin{bmatrix} m_1 + m_2 & -m_2 r_{cy} \\ -m_2 r_{cy} & I_2 \end{bmatrix}$$
+      <div class="math-note">
+        <strong>非对角耦合项 $-m_2 r_{cy}$ 不是人为硬凑出来的！</strong>仅仅因为摆臂复合了 $\phi_1 \circ \phi_2$，它的雅可比 $J^{(2)}$ 同时在第 1 列和第 2 列非零，做一次 $J^T W J$ 就自动长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部动态耦合！
+      </div>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">细节交互 3</span> 移动副 + 转动副组合解剖台（静态链式法则解剖 / 实时物理耦合联动）</div>
+        <div class="demo-hint">解剖模式查看前推速度叠加与末端力拉回；物理模式试试“只推滑块”或“只转摆臂”，观察 $M_{12} = -m_2 r_{cy}$ 带来的实时反冲！</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:360px; cursor:grab;">
+          <canvas id="ad-pr"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="btn-group">
+            <button class="btn active" id="adpr-m-chain">① 链式法则解剖 (JVP/VJP)</button>
+            <button class="btn purple" id="adpr-m-sim">② 实时耦合动力学演示</button>
+          </div>
+          <div id="adpr-chain-ui">
+            <div class="slider-grid-3">
+              <div class="control-row">
+                <div class="control-label"><span>滑移 $s$</span><span class="control-val" id="adpr-vs">0.00</span></div>
+                <input type="range" id="adpr-s" min="-0.75" max="0.75" step="0.05" value="0.0">
+              </div>
+              <div class="control-row">
+                <div class="control-label"><span>摆角 $\theta$</span><span class="control-val" id="adpr-vth">0.65</span></div>
+                <input type="range" id="adpr-th" min="-3.14" max="3.14" step="0.05" value="0.65">
+              </div>
+              <div class="control-row">
+                <div class="control-label"><span>力角 $\phi_f$</span><span class="control-val" id="adpr-vf">0.30</span></div>
+                <input type="range" id="adpr-f" min="-3.14" max="3.14" step="0.05" value="0.3">
+              </div>
+            </div>
+          </div>
+          <div id="adpr-sim-ui" style="display:none;">
+            <div class="btn-group">
+              <button class="btn" id="adpr-push-s">只推滑块 (看摆臂甩起)</button>
+              <button class="btn" id="adpr-push-th">只给摆臂力矩 (看滑块反冲)</button>
+              <button class="btn" id="adpr-reset">重置静止</button>
+            </div>
+          </div>
+          <div class="readout" id="adpr-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4: GENERAL TREE FORWARD KINEMATICS & JACOBIAN -->
+  <section class="chapter" id="a3">
+    <div class="chapter-num">Detail 04</div>
+    <h2>推广到任意树状机器人：映射 $x(q)$ 与雅可比 $J(q)$ 的 4 行通用法则</h2>
+    <p>
+      把基本副不止做串联，还允许在同一个父连杆上<strong>分叉挂多个子连杆</strong>（比如躯干同时挂出左臂、右臂和四条腿），就得到了<strong>任意树状铰链体</strong>。
+      整台机器人的 <strong>Rest Shape</strong> 是各连杆互不重叠区域的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$：给定物质点唯一标识 $X \in \Omega_0$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是正运动学映射永远只有一行递推：
+    </p>
+    <div class="math-card highlight">
+      $$T_k(q) = T_{p(k)}(q) \cdot \underbrace{T_{\text{fixed}, k}}_{\text{安装偏置}} \cdot \underbrace{T_{\text{joint}, k}(q_k)}_{\text{4种基本副之一}}, \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
+    </div>
+    <p>
+      最惊艳的地方在于它的一阶导数——<strong>无论这棵树有 3 个还是 100 个关节、有多少分支，任意质点 $x$ 对任意关节 $j$ 的雅可比列块 $J_{x, j} = \frac{\partial x}{\partial q_j}$ 只有一条极简的统一查表规则</strong>（记 $o_j, u_j$ 为关节 $j$ 当前在世界坐标系中的原点与轴向）：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>关节 $j$ 与质点所属连杆 $k$ 的关系</th><th>关节 $j$ 类型</th><th>雅可比列块 $J_{x, j}$</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>$j$ <strong>不是</strong> $k$ 的祖先（兄弟分支或下游）</td><td>任意</td><td><strong>$0$</strong>（树状稀疏性！）</td></tr>
+          <tr><td>$j$ 是 $k$ 的祖先（$j \preceq k$）</td><td>固定副（Fixed）</td><td>无列（0 维）</td></tr>
+          <tr><td>$j$ 是 $k$ 的祖先（$j \preceq k$）</td><td>移动副（Prismatic）</td><td>$u_j \in \mathbb{R}^{3\times 1}$</td></tr>
+          <tr><td>$j$ 是 $k$ 的祖先（$j \preceq k$）</td><td>转动副（Revolute）</td><td>$u_j \times (x - o_j) \in \mathbb{R}^{3\times 1}$</td></tr>
+          <tr><td>$j$ 是 $k$ 的祖先（$j \preceq k$）</td><td>自由副（Free）</td><td>$\begin{bmatrix} I_3 & -[x - o_j]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}$</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      看出来了吗？你<strong>不需要为人形机器人、四足机器人、龙门吊或机械臂分别推导运动学公式</strong>——只要把它们写成一棵由这 4 种基本副组成的树，上面这张 5 行表就立刻给出整台机器人的精确 $J(q)$！
+    </p>
+  </section>
+
+  <!-- SECTION 5: INTERACTIVE TREE COMPOSER -->
+  <section class="chapter" id="a4">
+    <div class="chapter-num">Detail 05</div>
+    <h2>积木工坊：只用这 4 种基本副，拼出四足、双臂人形、龙门吊与机械臂</h2>
+    <p>
+      下面四台形态完全不同的 3D 机器人，在底层数据结构里是<strong>同一套“节点树 + 4 种基本副”</strong>。
+      点击切换不同机器人，再选中任意一个关节，观察它的雅可比列 $J_{:,j}$ 只会点亮它自己的子树——<strong>例如动双臂机器人的左肩时，右臂全为 0；但动四足机器人的根部自由副时，全身四条腿同步联动！</strong>
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">细节交互 4</span> 同一套 4 副积木引擎拼出的 4 种复杂 3D 机器人</div>
+        <div class="demo-hint">选中任意关节并拖动滑块，实时观察高亮的子树连杆与对应的雅可比列向量 $J_{:,j}$</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:370px; cursor:grab;">
+          <canvas id="ad3"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">选择由 4 种基本副搭出的复杂结构</div>
+          <div class="btn-group">
+            <button class="btn active" id="ad3-quad">浮基四足 (1自由+8转动)</button>
+            <button class="btn" id="ad3-human">双臂躯干 (1固定+6转动)</button>
+            <button class="btn" id="ad3-gantry">龙门抓手 (3移动+1转动)</button>
+            <button class="btn" id="ad3-arm">串联机械臂 (4转动)</button>
+          </div>
+          <div class="sub-heading">选中要测试的关节（查看 $J$ 的对应列）</div>
+          <div class="btn-group" id="ad3-joint-btns"></div>
+          <div class="control-row">
+            <div class="control-label"><span id="ad3-sl-lbl">当前关节参数</span><span class="control-val" id="ad3-sl-val">0.00</span></div>
+            <input type="range" id="ad3-sl" min="-1.4" max="1.4" step="0.04" value="0">
+          </div>
+          <div class="readout" id="ad3-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 6: LIVE FLOATING-BASE + REVOLUTE DYNAMICS -->
+  <section class="chapter" id="a5" style="margin-bottom:24px;">
+    <div class="chapter-num">Detail 06</div>
+    <h2>放进主教程的统一求解器：1 个自由副 + 2 个转动副 = 太空双臂机器人</h2>
+    <p>
+      把上面的 4 种基本副组合交给主教程里那一行不变的投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$，会发生什么？
+      下面这台太空机器人完全由 <strong>1 个根自由副（6 维躯干）+ 2 个固定偏置 + 2 个肩部转动副（左臂 1 维 + 右臂 1 维）</strong>组合而成，共 8 维自由度。
+    </p>
+    <p>
+      点击<strong>“启动双臂电机摆动”</strong>（完全在零重力太空中，没有任何外部推力，只给两个转动副施加内部电机力矩 $\tau_{\text{臂}}$）：你会立刻看到<strong>躯干自动反向旋转与反冲</strong>，同时整台机器人的总质心纹丝不动！你一行关于“航天器姿态反冲”的特殊代码都没写——它纯粹是自由副列与转动副列在 $M(q) = J^T W J$ 里自然耦合的结果。
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">细节交互 5</span> 零重力太空双臂机器人（1 自由副 + 2 转动副 = 8 维实时动力学）</div>
+        <div class="demo-hint">点击不同双臂驱动模式，观察零外力下躯干如何因 $M(q) = J^T W J$ 的非对角耦合自动反冲旋转！</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:350px; cursor:grab;">
+          <canvas id="ad4"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">内部关节电机模式（纯内力矩，无外力！）</div>
+          <div class="btn-group">
+            <button class="btn active" id="ad4-same">双臂同向挥动（躯干强烈反转）</button>
+            <button class="btn" id="ad4-opp">双臂对称拍打（躯干前后反冲）</button>
+            <button class="btn" id="ad4-off">关闭电机（纯惯性滑行）</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="ad4-toggle">暂停</button>
+            <button class="btn" id="ad4-reset">重置太空状态</button>
+          </div>
+          <div class="readout" id="ad4-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <a class="subpage-card" href="../#ch4">
+      <div>
+        <span class="subpage-card-tag">合上细节 · 回到抽象主线</span>
+        <div class="subpage-card-title">看透了铰链体的 4 副积木组合规律</div>
+        <div class="subpage-card-desc">
+          回到主教程第 4 章，把任意组合出来的 $J(q)$ 当成一个干净的黑盒，继续深入 $M(q)=J^T W J$ 耦合热力图、MinCoo vs MaxCoo 同屏实测与闭环混合范式。
+        </div>
+      </div>
+      <span class="subpage-card-arrow">← 返回主教程第 4 章</span>
+    </a>
+  </section>
+
+  <footer class="footer">
+    主教程《以 q → x 为核心的统一力学抽象》配套铰链体细节子页 · <a href="../" style="color:var(--c-q); font-weight:600; text-decoration:none;">← 返回主教程</a>
+  </footer>
+
+</main>
+</body>
+</html>

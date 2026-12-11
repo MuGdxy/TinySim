@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>以 q → x 为核心的统一力学抽象：刚体、铰链体、MinCoo 与 MaxCoo</title>
+  <link rel="stylesheet" href="../vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="../vendor/katex/katex.min.js"></script>
+  <script defer src="../vendor/katex/auto-render.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="back-link" href="../">← TinySim</a>
+    <a class="topbar-brand" href="#top">01 · 统一抽象 q → x</a>
+    <div class="nav-links">
+      <a href="#ch1">1. 两层抽象</a>
+      <a href="#ch2">2. 纯单刚体</a>
+      <a href="#ch3">3. 铰链体=复合</a>
+      <a href="#ch4">4. 欧式投影与M(q)</a>
+      <a href="#ch5">5. MinCoo vs MaxCoo</a>
+      <a href="#ch6">6. 闭环与混合</a>
+      <a href="#ch7">7. 大一统全景</a>
+    </div>
+  </div>
+</nav>
+
+<main class="container" id="top">
+
+  <!-- HERO -->
+  <header class="hero">
+    <span class="eyebrow">概念与抽象教程 · 跳过繁琐计算，直击统一结构</span>
+    <h1>一个映射统领刚体与铰链体：<br>从 Rest Shape $X$ 到 $x = x(q;\, X)$ 的统一抽象</h1>
+    <p class="hero-lead">
+      单刚体、机械臂、人形机器人、并联闭环机构，乃至极小坐标（MinCoo）与极大坐标（MaxCoo）——传统教材把它们割裂成互不相通的公式堆砌。
+      本教程刻意<strong>弱化内部叉积与惯量展开</strong>，从最基础的 <strong>Rest Shape（参考构型）标识 $X$</strong> 出发，只抓住一个抽象接口：<strong>$x = x(q;\, X)$ 与附加约束 $c(q)=0$</strong>，让你一眼看穿所有刚性系统的共通骨架。
+    </p>
+    <div class="arch-strip">
+      <div class="arch-box">
+        <div class="arch-box-title"><span class="tag-q">① 状态 $q$ + 物质点标识 $X \in \Omega_0$</span></div>
+        <div class="arch-box-desc">自由度 $q$ 决定系统姿态；Rest Shape 中的 $X$ 互不重叠地唯一索引每个物质点</div>
+      </div>
+      <div class="arch-arrow">$\xrightarrow{\;x = x(q;\, X)\;}$</div>
+      <div class="arch-box x">
+        <div class="arch-box-title"><span class="tag-x">② 欧式空间形态 $x(q;\, X) \in \mathbb{R}^3$</span></div>
+        <div class="arch-box-desc">物理唯一认识的世界：每个物质点 $X$ 此刻所在的三维位置与欧式距离</div>
+      </div>
+      <div class="arch-arrow">$\xleftarrow{\;c(q)=0\;}$</div>
+      <div class="arch-box c">
+        <div class="arch-box-title"><span class="tag-c">③ 约束层 $c(q) = 0$</span></div>
+        <div class="arch-box-desc">没写进映射 $x(q;\, X)$ 的连接关系（极大坐标关节、闭环回路、接触）</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CHAPTER 1 -->
+  <section class="chapter" id="ch1">
+    <div class="chapter-num">Chapter 01</div>
+    <h2>从 Rest Shape $X$ 开始：把物理层与表示层彻底解耦</h2>
+    <p>
+      要描述任何物体的运动，首先必须能<strong>唯一地“点名”每一个物质点</strong>。无论物体怎么平动、翻滚、铰接摆动甚至发生形变，同一个物质点都需要一个永不改变、彼此<strong>互不重叠的唯一身份标识 $X$</strong>：
+    </p>
+    <div class="callout blue">
+      <span class="callout-title">Rest Shape（静止参考构型）$\Omega_0$ 与唯一标识 $X$：</span>
+      把系统里所有物质点在初始参考状态下的集合称为 <strong>Rest Shape</strong> $\Omega_0$。
+      其中每一个点 $X \in \Omega_0$ 都是<strong>互不重叠的唯一索引（Index）</strong>——给出 $X$，就唯一确定了“你在谈论哪一个物质点”（包括它属于哪块连杆、它携带多少质量微元 $dm(X)$）。
+      <br>而在任意时刻，系统的全部几何形态只需要一个函数就能表达：
+      $$x = x(q;\, X) \in \mathbb{R}^3, \qquad X \in \Omega_0$$
+      它的含义极其直观：<strong>“当系统自由度处于状态 $q$ 时，编号为 $X$ 的那个物质点，此刻落在三维欧式空间的什么位置？”</strong>
+    </div>
+    <p>
+      有了 $x = x(q;\, X)$，我们就可以在物理世界和几何表示之间画一条极其清晰的<strong>抽象边界</strong>：
+    </p>
+    <ul>
+      <li><strong>物理层（永远不变）</strong>：物理定律只认识平直的三维欧式空间，以及每个物质点 $X$ 的欧式轨迹 $x(t;\, X)$。物理规律永远只有一句——<strong>没有约束时每个点 $X$ 按自由状态运动；有约束时，在所有合法构型中选一个离自由状态“质量加权欧氏距离最近”的形态。</strong></li>
+      <li><strong>表示层（千变万化）</strong>：工程师选择一组自由度参数 $q$，写下映射 $x = x(q;\, X)$（必要时再附带等式约束 $c(q)=0$）去刻画“哪些欧式形态是合法的”。</li>
+    </ul>
+
+    <div class="math-card highlight">
+      $$\text{一个力学系统的完整定义} \;=\; \Big(\;\underbrace{\Omega_0,\; dm(X)}_{\text{Rest Shape 与质量索引}},\quad \underbrace{x = x(q;\, X)}_{\text{自由度 }q\text{ 到欧式位置的映射}},\quad \underbrace{c(q) = 0}_{\text{参数还须满足的等式}}\;\Big)$$
+      <div class="math-note">
+        物理求解器根本不需要知道你在仿真一块积木、一只四足机器人还是一个闭环并联平台。它只通过极小的接口向表示层提问：<strong>给定状态 $q$ 和任意物质点标识 $X \in \Omega_0$，它此刻的位置 $x(q;\, X)$ 在哪？微调 $q$ 时它往哪移动（$J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$）？约束 $c(q)$ 是否归零？</strong>
+      </div>
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">概念交互 1</span> 同一抽象框架下的四种系统表示</div>
+        <div class="demo-hint">切换 4 种表示，观察参数维度 $\dim(q)$、约束个数 $\dim(c)$ 与净自由度如何守恒（可拖拽旋转 3D 视角）</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:340px; cursor:grab;">
+          <canvas id="d1"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">选择系统的几何表示方式</div>
+          <div class="btn-group">
+            <button class="btn active" id="d1-free">自由刚体</button>
+            <button class="btn" id="d1-min">3连杆 (MinCoo)</button>
+            <button class="btn amber" id="d1-max">3连杆 (MaxCoo)</button>
+            <button class="btn purple" id="d1-loop">闭环机构 (Hybrid)</button>
+          </div>
+          <div class="callout blue" id="d1-desc" style="margin:2px 0; padding:10px 12px; font-size:13px;"></div>
+          <div class="readout" id="d1-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <a class="subpage-card" href="rest-shape/">
+      <div>
+        <span class="subpage-card-tag">概念说明页 · Rest Shape 与双射假设</span>
+        <div class="subpage-card-title">机械臂初始就有重合还能找到唯一 $X$ 吗？$X \leftrightarrow x$ 双射的边界在哪？</div>
+        <div class="subpage-card-desc">
+          解答关于 Rest Shape 的两个根本追问：<strong>① 为什么总能靠平移摊开找到互不重叠的唯一标识 $X$</strong>；<strong>② 为什么 $X \leftrightarrow x$ 一一映射是经典介质力学的基本假设</strong>、仿真穿透如何破坏它，以及在量子力学里为什么不再需要这个假设。
+        </div>
+      </div>
+      <span class="subpage-card-arrow">进入 Rest Shape 说明页 →</span>
+    </a>
+  </section>
+
+  <!-- CHAPTER 2: PURE SINGLE RIGID BODY (ABSTRACT ATOMIC BLOCK) -->
+  <section class="chapter" id="ch2">
+    <div class="chapter-num">Chapter 02</div>
+    <h2>纯单刚体：整套抽象里最基本的“原子积木”</h2>
+    <p>
+      在组装任意复杂的铰链体之前，先看最简单的非平凡例子——<strong>单个三维刚体</strong>。在这个主教程里，我们依然<strong>不拆开它内部的叉积和矩阵展开</strong>，只从抽象接口来认识它：
+    </p>
+    <div class="math-card highlight">
+      $$\text{自由单刚体：}\quad q = (p, R) \in \mathbb{R}^3 \times SO(3) \;\;(\text{6 维}), \qquad x = x(q;\, X)\;\;(\forall X \in \Omega_0), \qquad c(q) = \varnothing$$
+      <div class="math-note">
+        • <strong>映射 $x(q;\, X)$</strong> 把 Rest Shape $\Omega_0$ 中的每个物质点 $X$ 作为一个整体放进三维欧式空间，保持任意两点 $X_1, X_2 \in \Omega_0$ 之间的距离绝对不变；<br>
+        • <strong>定点单刚体（例如陀螺）</strong> 甚至不是新模型，只是把平移参数 $p$ 删掉，令 $q = R$（3 维）即可；<br>
+        • <strong>黑盒角色</strong>：单刚体既是独立的物理系统，也是后面所有 MinCoo 铰链树与 MaxCoo 多刚体系统的<strong>唯一基本构建单元</strong>。
+      </div>
+    </div>
+    <p>
+      值得注意的是：即使只有一块孤立的 3D 刚体、完全没有外力，由于姿态空间 $R$ 本身是<strong>弯曲</strong>的，把欧式空间里的“距离最短原则”投影到映射 $q \mapsto x(q)$ 上，也会自然产生丰富的三维现象（例如太空中的非对称刚体自动翻转、或定点刚体在重力下的 3D 进动）。你不需要记住任何特例定律——它们全都只是这个 6 维/3 维黑盒映射在统一物理层下的输出。
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">概念交互 2</span> 纯单刚体黑盒接口：切换 6 维自由体 / 3 维定点体</div>
+        <div class="demo-hint">观察同一套抽象接口 $(q \mapsto x(q),\; c=\varnothing)$ 仅靠删减参数 $p$ 如何切换物理行为（可拖拽旋转 3D 视角）</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:340px; cursor:grab;">
+          <canvas id="d-rb"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">选择单刚体参数化 $q$</div>
+          <div class="btn-group">
+            <button class="btn active" id="drb-free">自由单刚体 $q=(p, R)$ (6维)</button>
+            <button class="btn" id="drb-pivot">定点单刚体 $q=R$ (3维)</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="drb-toggle">暂停</button>
+            <button class="btn" id="drb-reset">重置状态</button>
+            <button class="btn" id="drb-kick">施加外力冲量</button>
+          </div>
+          <div class="callout blue" id="drb-note" style="margin:2px 0; padding:10px 12px; font-size:12.5px;"></div>
+          <div class="readout" id="drb-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <a class="subpage-card" href="single-rigid-body/">
+      <div>
+        <span class="subpage-card-tag">选读子页面 · 拆开黑盒内部细节</span>
+        <div class="subpage-card-title">想看 $x(q) = p + R X$ 内部到底怎么求导和展开？</div>
+        <div class="subpage-card-desc">
+          主教程保持抽象、不纠缠内部计算；如果你希望彻底拆开纯单刚体的黑盒——查看 $R^T R = I_3$ 求导如何长出 $[\omega]_\times$、$J_i=[I_3,-[r_i]_\times]$ 的 6 列、为什么 $\dot{J}_i v$ 指向转轴而非原点、以及 $I_w$ 与 $\omega\times(I_w\omega)$ 的 2 行初等展开——点击进入独立子页面。
+        </div>
+      </div>
+      <span class="subpage-card-arrow">进入细节子页 →</span>
+    </a>
+  </section>
+
+  <!-- CHAPTER 3 -->
+  <section class="chapter" id="ch3">
+    <div class="chapter-num">Chapter 03</div>
+    <h2>铰链体（Articulated Body）的本质：只是单刚体映射的逐级复合</h2>
+    <p>
+      一提到机械臂或人形机器人，传统教材立刻抛出几十页坐标变换、局部加速度递推和繁杂的下标。但从 $q \mapsto x(q)$ 的抽象视角看，<strong>任意复杂的树状铰链体只是一条极简的映射复合链</strong>。
+    </p>
+    <p>
+      把铰链体看作一棵树：根连杆编号为 $0$，整台机器人的 <strong>Rest Shape $\Omega_0 = \bigsqcup_k \Omega_{0,k}$</strong> 由各连杆互不重叠的参考区域拼成——因此给出一个唯一标识 $X \in \Omega_0$，就自动知道了它属于哪一根连杆 $k(X)$ 以及它在该连杆上的固定局部位置。只要给每个关节定义一个只依赖它自己参数 $q_k$ 的局部刚体变换 $T_{\text{joint},k}(q_k)$，那么物质点 $X$ 的三维欧式位置就是<strong>从根到 $k(X)$ 把变换一路乘下来</strong>：
+    </p>
+    <div class="math-card highlight">
+      $$T_k(q) = T_{p(k)}(q)\,\cdot\,T_{\text{joint},k}(q_k), \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
+    </div>
+    <p>
+      不同种类的关节在动力学里<strong>没有任何特殊公式</strong>——它们只是 $T_{\text{joint},k}(q_k)$ 的不同模板：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>关节类型</th>
+            <th>参数 $q_k$ 维度</th>
+            <th>局部变换 $T_{\text{joint},k}(q_k)$</th>
+            <th>本质含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>旋转铰链（Revolute）</strong></td><td>1 维（转角 $\theta$）</td><td>绕给定轴旋转 $\theta$</td><td>门轴、肘关节</td></tr>
+          <tr><td><strong>滑动副（Prismatic）</strong></td><td>1 维（位移 $s$）</td><td>沿给定轴平移 $s$</td><td>液压活塞、直线导轨</td></tr>
+          <tr><td><strong>万向球铰（Spherical）</strong></td><td>3 维（姿态 $R$）</td><td>绕锚点任意三维旋转</td><td>肩关节、髋关节</td></tr>
+          <tr><td><strong>自由浮基（Free）</strong></td><td>6 维（位姿 $p, R$）</td><td>任意平移 + 三维旋转</td><td>浮空机器人、单刚体本体</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      这个树状复合结构直接赋予了雅可比矩阵 $J(q) = \frac{\partial x}{\partial q}$ 一条极其重要的<strong>结构性质（树状稀疏性）</strong>：
+      当你微调第 $k$ 个关节参数 $q_k$ 时，<strong>只有连杆 $k$ 和它的所有子孙连杆会跟着动，父辈和其他分支纹丝不动</strong>——也就是说 $J(q)$ 在上游连杆上全为零，在下游所有连杆上非零！
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">概念交互 3</span> 拼装任意 3D 铰链体，透视 $J(q)$ 的列空间与树状传播</div>
+        <div class="demo-hint">自由切换每个关节的类型（旋转 / 滑动），点击高亮第 $k$ 列 $J_{:,k}$ 观察“只影响下游”的树状结构</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:350px; cursor:grab;">
+          <canvas id="d2"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">实时切换各关节类型（无需改任何动力学公式！）</div>
+          <div class="btn-group">
+            <button class="btn" id="d2-t1">关节1: 旋转</button>
+            <button class="btn" id="d2-t2">关节2: 旋转</button>
+            <button class="btn" id="d2-t3">关节3: 滑动</button>
+          </div>
+          <div class="sub-heading">高亮显示雅可比 $J(q)$ 的第 $k$ 列方向</div>
+          <div class="btn-group">
+            <button class="btn active" id="d2-col1">第 1 列 ($\partial x/\partial q_1$)</button>
+            <button class="btn" id="d2-col2">第 2 列 ($\partial x/\partial q_2$)</button>
+            <button class="btn" id="d2-col3">第 3 列 ($\partial x/\partial q_3$)</button>
+          </div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$q_1$</span><span class="control-val" id="d2-v1">0.40</span></div>
+              <input type="range" id="d2-s1" min="-1.6" max="1.6" step="0.05" value="0.4">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$q_2$</span><span class="control-val" id="d2-v2">0.65</span></div>
+              <input type="range" id="d2-s2" min="-1.6" max="1.6" step="0.05" value="0.65">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$q_3$</span><span class="control-val" id="d2-v3">0.35</span></div>
+              <input type="range" id="d2-s3" min="-0.45" max="0.65" step="0.05" value="0.35">
+            </div>
+          </div>
+          <div class="readout" id="d2-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <a class="subpage-card" href="articulated-body/">
+      <div>
+        <span class="subpage-card-tag">选读子页面 · 铰链体内部积木组合</span>
+        <div class="subpage-card-title">如何只用 4 种最基本运动副，组合出任意复杂的铰链机器人？</div>
+        <div class="subpage-card-desc">
+          拆开铰链体的黑盒：从<strong>自由副、固定副、转动副、移动副</strong> 4 种原子积木出发，看它们如何串联出圆柱副/平面副/万向节/球铰，如何分叉拼出浮基四足、双臂人形与龙门抓手，并实测 1 个自由副 + 2 个转动副在零重力太空里的自然反冲联动。
+        </div>
+      </div>
+      <span class="subpage-card-arrow">进入铰链体细节页 →</span>
+    </a>
+  </section>
+
+  <!-- CHAPTER 4 -->
+  <section class="chapter" id="ch4">
+    <div class="chapter-num">Chapter 04</div>
+    <h2>弱化展开细节：把 $J$ 当黑盒，看懂 $M(q) = J^T W J$ 的几何含义</h2>
+    <p>
+      不管你的映射 $x = x(q;\, X)$ 内部是单刚体、三连杆还是 30 自由度人形机器人，一旦拿到映射 $x(q;\, X)$ 和它的导数 $J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$，<strong>整个物理层的全部动力学都可以不拆开任何内部叉积，直接写成对 Rest Shape $\Omega_0$ 的积分（离散采样即为求和）</strong>：
+    </p>
+    <div class="math-card highlight">
+      $$\text{连续时间：}\;\underbrace{\left(\int_{\Omega_0} J^T J\,dm(X)\right)}_{M(q)}\ddot{q} + \int_{\Omega_0} J^T(\dot{J}\dot{q})\,dm(X) = \underbrace{\int_{\Omega_0} J^T f(X)\,dm(X)}_{\tau}$$
+      $$\text{离散时间：}\;q^{n+1} = \arg\min_{q}\;\frac{1}{2\tilde{h}^2}\int_{\Omega_0}\big\|x(q;\, X) - \tilde{x}(X)\big\|^2 dm(X) + U\big(x(q;\,\cdot)\big)$$
+      <div class="math-note">
+        把 $J(q;\, X)$ 当成黑盒算子来看，两个符号的意义瞬间通透，根本不用背任何“组合刚体惯量”公式：
+        <strong>① $M(q) = \int_{\Omega_0} J^T J\,dm(X)$</strong>（离散即 $J^T W J$）的第 $(a,b)$ 个元素就是 $J$ 的第 $a$ 列与第 $b$ 列在 Rest Shape 上按质量加权的点积——它衡量的是<strong>“动参数 $q_a$ 与动参数 $q_b$ 所带动的物质点运动有多重合”</strong>；
+        <strong>② $\tau = \int_{\Omega_0} J^T f\,dm(X)$</strong>（离散即 $J^T f$）只是把每个物质点 $X$ 的欧式外力投影到每个参数的方向上。
+      </div>
+    </div>
+    <p>
+      为什么动一下机器人大臂，小臂会甩起来？不是因为什么神秘的耦合力，仅仅因为<strong>$J$ 的第 1 列和第 2 列都在小臂的质点上非零</strong>，导致它们的点积 $M_{12}(q) = J_{:,1}^T W J_{:,2} \neq 0$！而且当手臂伸直或折叠时，两列向量的夹角变了，$M(q)$ 的每一个元素都会随姿态 $q$ 动态变化。
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">概念交互 4</span> 把 $M(q) = J^T W J$ 看成实时热力图（点击任意格子看耦合来源）</div>
+        <div class="demo-hint">折叠或伸展机械臂，观察 $M(q)$ 随姿态实时变化；点击右侧矩阵的任意格子 $(a,b)$，在左图同时画出第 $a$、$b$ 两列向量</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:350px; cursor:grab;">
+          <canvas id="d3"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">实时质量矩阵 $M(q) = J^T W J$（点击格子高亮对应两列）</div>
+          <div class="matrix-box">
+            <canvas id="d3-mat"></canvas>
+          </div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>底盘转 $q_1$</span><span class="control-val" id="d3-v1">0.30</span></div>
+              <input type="range" id="d3-s1" min="-3.14" max="3.14" step="0.05" value="0.3">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>肩抬 $q_2$</span><span class="control-val" id="d3-v2">0.55</span></div>
+              <input type="range" id="d3-s2" min="-1.4" max="1.4" step="0.05" value="0.55">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>肘折 $q_3$</span><span class="control-val" id="d3-v3">0.85</span></div>
+              <input type="range" id="d3-s3" min="-2.6" max="2.6" step="0.05" value="0.85">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="d3-stretch">一键伸直手臂</button>
+            <button class="btn" id="d3-fold">一键折叠手臂</button>
+          </div>
+          <div class="readout" id="d3-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 5 -->
+  <section class="chapter" id="ch5">
+    <div class="chapter-num">Chapter 05</div>
+    <h2>MinCoo vs MaxCoo：同一套物理的两种参数化哲学</h2>
+    <p>
+      理解了 $(q \mapsto x(q),\; c(q)=0)$ 之后，物理引擎领域最核心的架构分歧——<strong>极小坐标（MinCoo / Minimal Coordinates）</strong>与<strong>极大坐标（MaxCoo / Maximal Coordinates）</strong>——瞬间变得像纸一样透明。
+    </p>
+    <p>
+      假设我们有 $K$ 块刚体用铰链串在一起（例如 3 块刚体用 3 个球铰连成一条链）。它们本质上只是两种不同的方式，去圈出<strong>完全相同的合法欧式点集</strong>：
+    </p>
+
+    <div class="compare-grid">
+      <div class="compare-card">
+        <h4><span class="tag-q">MinCoo（极小坐标 / 约化坐标）</span></h4>
+        <p><strong>把所有关节约束直接“写死”在映射 $\phi(q)$ 里！</strong></p>
+        <ul>
+          <li>参数 $q_{\min}$ 只保留真正的自由度（例如 3 个球铰 $\Rightarrow d = 9$）。</li>
+          <li>约束方程 $c(q) = 0$ 为<strong>空</strong>——任何 $q_{\min}$ 都不可能让关节脱节。</li>
+          <li>$M_{\min} = J^T W J$ 维度小（$9\times 9$），但沿着树<strong>稠密耦合</strong>。</li>
+          <li><strong>强项</strong>：零关节漂移、自由度极少、特别适合树状机器人（MuJoCo、Pinocchio、Genesis Articulated）。</li>
+          <li><strong>短板</strong>：遇到闭环回路时，纯树状映射装不下，必须额外补闭环约束。</li>
+        </ul>
+      </div>
+      <div class="compare-card maxcoo">
+        <h4><span class="tag-c">MaxCoo（极大坐标 / 全坐标）</span></h4>
+        <p><strong>映射 $\phi(q)$ 保持最傻瓜的分块独立，把关节全写成 $c(q)=0$！</strong></p>
+        <ul>
+          <li>每块刚体各自拿 6 个自由度 $(p_k, R_k)$（3 块刚体 $\Rightarrow d = 18$）。</li>
+          <li>所有铰链连接全写成显式等式约束 $c(q) = 0$（例如相邻锚点重合 $x_A(q_1) - x_B(q_2) = 0$，共 9 个方程）。</li>
+          <li>$M_{\max}$ 维度大（$18\times 18$），但<strong>严格 $6\times 6$ 块对角</strong>（极致稀疏！）。</li>
+          <li><strong>强项</strong>：结构极统一，闭环、拆装、断裂只需增删 $c(q)=0$ 的一行（PhysX、Bullet、Box2D）。</li>
+          <li><strong>短板</strong>：约束求解器若迭代欠收敛，就会出现肉眼可见的<strong>关节拉脱/漂移</strong>。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">大一线性代数一眼看透二者的严格等价性：</span>
+      记 $q_{\max} = \psi(q_{\min})$ 是从极小坐标到极大坐标的转换（它天然满足 $c(\psi(q_{\min})) \equiv 0$）。对它求导得 $C \Psi = 0$，其中 $C = \frac{\partial c}{\partial q_{\max}}$、$\Psi = \frac{\partial \psi}{\partial q_{\min}}$。
+      <br>这意味着：<strong>MinCoo 只是提前用 $\Psi$ 把 MaxCoo 的带约束优化投影进了 $C$ 的零空间 $\ker(C)$ 里，提前消掉了全部约束力 $\lambda$！</strong>
+      二者解出来的欧式运动轨迹 $x(t)$ <strong>在数学上完全一模一样</strong>，区别仅仅是“在写映射时消约束，还是在求解器里消约束”。
+    </div>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">核心交互 5</span> 3D 实时同屏对比：MinCoo（$d=9$, 0约束） vs MaxCoo（$d=18$, 9约束）</div>
+        <div class="demo-hint">在“精确约束”下两者严丝合缝重合（证明物理等价）；切到“欠收敛迭代”立刻看到 MaxCoo 的经典关节拉脱！</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:390px; cursor:grab;">
+          <canvas id="d4"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">MaxCoo 约束求解精度（对比两者差异！）</div>
+          <div class="btn-group">
+            <button class="btn active" id="d4-exact">精确 MaxCoo（完全重合！）</button>
+            <button class="btn amber" id="d4-sloppy">欠收敛 MaxCoo（4次迭代 → 关节拉脱）</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="d4-toggle">暂停</button>
+            <button class="btn" id="d4-reset">同步重置</button>
+            <button class="btn" id="d4-kick">同时猛甩一下</button>
+          </div>
+          <div class="pill-row">
+            <label class="chk"><input type="checkbox" id="d4-show-min" checked><span class="tag-q">■ MinCoo (9维, 0约束)</span></label>
+            <label class="chk"><input type="checkbox" id="d4-show-max" checked><span class="tag-c">■ MaxCoo (18维, 9约束)</span></label>
+          </div>
+          <div class="sub-heading">质量矩阵 $M$ 与约束矩阵 $C$ 稀疏结构对比</div>
+          <div class="matrix-box" style="height:132px;">
+            <canvas id="d4-spy"></canvas>
+          </div>
+          <div class="readout" id="d4-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 6 -->
+  <section class="chapter" id="ch6">
+    <div class="chapter-num">Chapter 06</div>
+    <h2>闭环机构与接触：现代物理引擎的统一答案是“树状映射 + 附加约束”</h2>
+    <p>
+      MinCoo 与 MaxCoo 并不是非此即彼的二选一，它们只是同一条光谱的两端：
+    </p>
+    <ul>
+      <li>如果一根机械臂的末端抓住了桌子，或者两根机械臂合起来抓住同一个物体（形成<strong>闭环回路 Closed Loop</strong>），或者人形机器人双脚同时踩在地面上——树状映射 $\phi(q)$ 无法把闭环和单边接触全都吸收进去。</li>
+      <li>但也没必要因此放弃 MinCoo、退回纯 MaxCoo 让机器人全身 30 个内部关节都冒着漂移风险！</li>
+    </ul>
+    <p>
+      于是，现代最先进的物理引擎（如 MuJoCo、Drake、Genesis）殊途同归地采用了<strong>混合范式（Hybrid Coordinates）</strong>：
+    </p>
+    <div class="math-card highlight">
+      $$\text{现代统一范式} \;=\; \underbrace{\text{树状 MinCoo 映射 } x = \phi(q)}_{\text{把几十个内部树状关节彻底零漂移消掉}} \;+\; \underbrace{c_{\text{loop}}(q) = 0,\;\; d_{\text{contact}}(x(q)) \ge 0}_{\text{只对极少数闭环回路与外部接触加显式约束}}$$
+    </div>
+    <p>
+      在下面的 3D 交互里，左右两只 3D 机械臂各自采用 MinCoo 表示（没有任何内部漂移），我们只需在求解器里多加<strong>唯一一条三维约束</strong> $c_{\text{loop}}(q) = x_{\text{左末端}}(q) - x_{\text{右末端}}(q) = 0$，它们立刻合体成一个严谨的三维闭环并联机构；撤掉这一条约束，它们瞬间变回两只自由摆动的独立机械臂。
+    </p>
+
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">概念交互 6</span> 3D 混合范式：两棵 MinCoo 树 + 1 条闭环约束 $c_{\text{loop}}(q) = 0$</div>
+        <div class="demo-hint">点击“锁定/断开闭环”，亲眼见证同一套求解器如何靠增删一条 $c(q)=0$ 切换开链与闭环！</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:370px; cursor:grab;">
+          <canvas id="d5"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="sub-heading">闭环约束开关</div>
+          <div class="btn-group">
+            <button class="btn purple active" id="d5-lock">锁定闭环 ($c_{\text{loop}} = 0$)</button>
+            <button class="btn" id="d5-unlock">断开闭环（变回纯 MinCoo 双臂）</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn primary" id="d5-toggle">暂停</button>
+            <button class="btn" id="d5-reset">重置闭环姿态</button>
+            <button class="btn" id="d5-kick">给个 3D 侧推</button>
+          </div>
+          <div class="callout purple" style="margin:2px 0; padding:10px 12px; font-size:12.5px;">
+            系统维度：左臂 MinCoo（6 维）+ 右臂 MinCoo（6 维）= 12 维参数，外加 <strong>1 条三维闭环约束（3 个标量方程）</strong>，净自由度 = $12 - 3 = 9$。紫色箭头为实时解出的闭环约束力 $\lambda$。
+          </div>
+          <div class="readout" id="d5-readout"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAPTER 7 -->
+  <section class="chapter" id="ch7">
+    <div class="chapter-num">Chapter 07</div>
+    <h2>大一统全景图：从刚体、铰链体到柔体，全是 $q \mapsto x(q)$ 的特例</h2>
+    <p>
+      当你站在 $(q \mapsto x(q),\; c(q)=0)$ 这层抽象上回头看，原本看起来风马牛不相及的各类物理仿真模型，其实全部整齐地落在同一张表里：
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>物理系统</th>
+            <th>参数 $q$ 是什么</th>
+            <th>映射 $x = x(q;\, X)$（$X \in \Omega_0$）</th>
+            <th>附加约束 $c(q)=0$</th>
+            <th>典型矩阵结构</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>质点 / 弹性柔体 / 布料</strong></td>
+            <td>网格所有顶点三维坐标</td>
+            <td>网格插值 $\sum_a N_a(X)\, q_a$（质点即 $x=q_X$）</td>
+            <td>无（或不可伸长/接触）</td>
+            <td>$M$ 稀疏/对角，$K$ 局部稀疏</td>
+          </tr>
+          <tr>
+            <td><strong>单个 3D 刚体</strong></td>
+            <td>位姿 $(p, R)$（6 维）</td>
+            <td>$p + R X$</td>
+            <td>无</td>
+            <td>$6\times 6$ 块</td>
+          </tr>
+          <tr>
+            <td><strong>树状铰链体（MinCoo）</strong></td>
+            <td>所有关节参数 $q_1,\dots,q_d$</td>
+            <td>树状变换复合 $T_{k(X)}(q)\, X_{\text{local}}$</td>
+            <td>无</td>
+            <td>小维度、树状稠密 $M(q)$</td>
+          </tr>
+          <tr>
+            <td><strong>独立多刚体（MaxCoo）</strong></td>
+            <td>全部刚体位姿 $(p_k, R_k)$</td>
+            <td>分块独立 $p_{k(X)} + R_{k(X)} X_{\text{local}}$</td>
+            <td>所有铰链方程 $c(q)=0$</td>
+            <td>大维度块对角 $M$ + 稀疏 $C$</td>
+          </tr>
+          <tr>
+            <td><strong>闭环机器人 / 接触（Hybrid）</strong></td>
+            <td>树状关节参数 $q$</td>
+            <td>树状变换复合 $T_{k(X)}(q)\, X_{\text{local}}$</td>
+            <td>仅闭环与接触约束</td>
+            <td>树状 $M(q)$ + 少量约束行 $C$</td>
+          </tr>
+          <tr>
+            <td><strong>降维柔体 / 骨骼蒙皮</strong></td>
+            <td>模态权重或骨骼位姿</td>
+            <td>蒙皮 / 基底叠加 $X + \sum_a \Phi_a(X)\, q_a$</td>
+            <td>无（或接触）</td>
+            <td>极小维度稠密 $M(q)$</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">整篇教程只需带走的一句话：</span>
+      物理规律从始至终只有一条——<strong>对 Rest Shape $\Omega_0$ 中的每个物质点 $X$，在平直三维欧式空间里寻找离自由运动状态（质量加权欧氏距离）最近的合法形态。</strong><br>
+      单刚体、旋转铰链、滑动副、球铰、MinCoo、MaxCoo、闭环机构乃至柔体，<strong>从来不是不同的物理学</strong>——它们只是工程师选择用什么自由度 $q$、通过什么映射 $x(q;\, X)$ 与约束 $c(q)=0$ 来定义“合法形态”的不同写法。
+    </div>
+  </section>
+
+  <footer class="footer">
+    以 $q \mapsto x(q;\,X)$ 为核心的统一力学抽象教程 · <a href="rest-shape/" style="color:var(--c-q); font-weight:600; text-decoration:none;">Rest Shape 说明页 →</a> · <a href="single-rigid-body/" style="color:var(--c-q); font-weight:600; text-decoration:none;">单刚体细节页 →</a> · <a href="articulated-body/" style="color:var(--c-q); font-weight:600; text-decoration:none;">铰链体细节页 →</a>
+  </footer>
+
+</main>
+</body>
+</html>
