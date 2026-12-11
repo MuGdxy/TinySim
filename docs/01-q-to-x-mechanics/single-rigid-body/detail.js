@@ -312,7 +312,7 @@ function initSD2() {
       `[1 0 0 |  0.00 ${fmt( r1[2])} ${fmt(-r1[1])}]`,
       `[0 1 0 | ${fmt(-r1[2])}  0.00 ${fmt( r1[0])}]`,
       `[0 0 1 | ${fmt( r1[1])} ${fmt(-r1[0])}  0.00]`,
-      `ẋ₁ = J₁v = (${fmt(v1[0])},${fmt(v1[1])},${fmt(v1[2])})`
+      `ẋ₁ = J₁q̇ = (${fmt(v1[0])},${fmt(v1[1])},${fmt(v1[2])})`
     ].join('\n');
   }
   window.addEventListener('resize', render);
@@ -389,8 +389,8 @@ function initSD3() {
     const pT = drawArrow3D(ctx, proj, r, vAdd(r, vScale(tanAcc, as)), C_Q, 2.4);
     const pC = drawArrow3D(ctx, proj, r, vAdd(r, vScale(curvAcc, as)), C_C, 2.6);
     const pTot = drawArrow3D(ctx, proj, r, vAdd(r, vScale(totAcc, as)), C_X, 2.8);
-    if (vNorm(tanAcc) > 0.1) drawLabel(ctx, 'Jv̇', pT[0]+6, pT[1]-6, C_Q);
-    if (vNorm(curvAcc) > 0.1) drawLabel(ctx, 'J̇v (指转轴)', pC[0]+6, pC[1]+10, C_C);
+    if (vNorm(tanAcc) > 0.1) drawLabel(ctx, 'Jq̈', pT[0]+6, pT[1]-6, C_Q);
+    if (vNorm(curvAcc) > 0.1) drawLabel(ctx, 'J̇q̇ (指转轴)', pC[0]+6, pC[1]+10, C_C);
     if (vNorm(totAcc) > 0.1) drawLabel(ctx, 'ẍ', pTot[0]+8, pTot[1], C_X);
 
     ctx.fillStyle = C_INK; ctx.beginPath(); ctx.arc(sr[0], sr[1], 6, 0, Math.PI*2); ctx.fill();
@@ -398,8 +398,8 @@ function initSD3() {
 
     readout.textContent = [
       `点积 ω·r        = ${fmt(vDot(wVec, r))}`,
-      `‖J̇v‖ (指转轴)   = ${vNorm(curvAcc).toFixed(2)}`,
-      `‖r × (J̇v)‖      = ${vNorm(rCrossCurv).toFixed(2)} ${vNorm(rCrossCurv)>0.05?'← 3D 非零!':'← 平面退化为 0'}`
+      `‖J̇q̇‖ (指转轴)   = ${vNorm(curvAcc).toFixed(2)}`,
+      `‖r × (J̇q̇)‖      = ${vNorm(rCrossCurv).toFixed(2)} ${vNorm(rCrossCurv)>0.05?'← 3D 非零!':'← 平面退化为 0'}`
     ].join('\n');
   };
 }
@@ -572,7 +572,7 @@ function initSD4() {
       return acc + 0.5*p.m*vDot(v, v);
     }, 0);
     readout.textContent = [
-      `求解器   : ${solver === 'rk4' ? '连续 RK4 (显式算 ω×Iω)' : `离散 BDF2 (不算 J̇v, 牛顿 ${bdfIters} 步)`}`,
+      `求解器   : ${solver === 'rk4' ? '连续 RK4 (显式算 ω×Iω)' : `离散 BDF2 (直接优化 q, 牛顿 ${bdfIters} 步)`}`,
       `角速度 ω : (${fmt(omega[0])},${fmt(omega[1])},${fmt(omega[2])})`,
       `动能 T   : ${E.toFixed(2)}   柄端 y = ${fmt(tip[1])} ${tip[1]>0.25?'↑ 翻转!':''}`
     ].join('\n');

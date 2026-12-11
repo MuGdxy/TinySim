@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>细节子页：拆开纯单刚体 x(q) = p + R X 的内部计算</title>
+  <title>细节子页：单刚体的自由度编码 q 与映射 x(q; X)</title>
   <link rel="stylesheet" href="../../vendor/katex/katex.min.css">
   <link rel="stylesheet" href="../style.css">
   <script defer src="../../vendor/katex/katex.min.js"></script>
@@ -16,11 +16,11 @@
   <div class="topbar-inner">
     <a class="back-link" href="../">← 返回主教程</a>
     <div class="nav-links">
-      <a href="#s1">1. 刚体保距映射</a>
-      <a href="#s2">2. 速度与一阶求导</a>
-      <a href="#s3">3. 欧式加速度</a>
-      <a href="#s4">4. 投影方程展开</a>
-      <a href="#s5">5. 离散时间优化</a>
+      <a href="#s1">1. 寻找自由度编码 q</a>
+      <a href="#s2">2. 保距下的 q̇</a>
+      <a href="#s3">3. 欧式加速度与 q̈</a>
+      <a href="#s4">4. 求解 q̈ 的展开</a>
+      <a href="#s5">5. 直接优化 q</a>
     </div>
   </div>
 </nav>
@@ -29,40 +29,57 @@
 
   <header class="hero">
     <span class="eyebrow">主教程第 2 章 · 配套细节子页面</span>
-    <h1>拆开纯单刚体的黑盒：<br>$x(q;\, X) = p + R X$ 的全部微积分与矩阵细节</h1>
+    <h1>拆开纯单刚体的黑盒：<br>从“保距约束”出发寻找编码 $q$ 与映射 $x(q;\, X)$</h1>
     <p class="hero-lead">
-      在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，我们把单个三维刚体封装成了抽象黑盒 $x = x(q;\, X)$（其中 $X \in \Omega_0$ 是 Rest Shape 中互不重叠的物质点唯一标识）。
-      本子页面专门把这层黑盒彻底拆开——只用<strong>基本微积分</strong>与<strong>三维线性代数</strong>，一步步算出它的速度、加速度与完整三维运动方程。
+      在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>的 $x = x(q;\, X)$ 思想指导下，研究单刚体的第一步不是背力学公式，而是回答一个更根本的编码问题：
+      <strong>刚体唯一的约束只有“任意两点距离不变”——那究竟什么东西确定以后，一整块三维刚体的全部状态就被唯一决定了？</strong>
+      整页的核心变量始终只有一个：自由度编码 $q$；其余所有出现的概念，都只是对 $q$ 及其变化率的解释。
     </p>
   </header>
 
   <!-- SECTION 1 -->
   <section class="chapter" id="s1">
     <div class="chapter-num">Detail 01</div>
-    <h2>刚体映射：$x(q;\, X) = p + R X$ 如何用正交矩阵保距</h2>
+    <h2>寻找编码 $q$：什么确定以后，三维刚体的全部状态就被唯一决定了？</h2>
     <p>
-      设单刚体的 <strong>Rest Shape</strong> 为 $\Omega_0 \subset \mathbb{R}^3$，其中每个点 $X \in \Omega_0$ 互不重叠地唯一标识一个物质点（携带质量微元 $dm(X)$；离散采样时即 $X_i, m_i$）。
-      用一个三维平移向量 $p \in \mathbb{R}^3$ 与一个 $3\times 3$ 正交旋转矩阵 $R$（满足 $R^T R = I_3,\; \det R = 1$）决定所有物质点的当前欧式位置：
+      设单刚体的 <strong>Rest Shape</strong> 为 $\Omega_0 \subset \mathbb{R}^3$，其中每个 $X \in \Omega_0$ 互不重叠地唯一标识一个物质点。
+      “刚体”的全部定义只有一条几何约束——<strong>保距</strong>：无论怎么运动，任意两个物质点 $X_1, X_2 \in \Omega_0$ 之间的欧式距离永远不变：
+    </p>
+    <div class="math-card">
+      $$\|x(q;\, X_1) - x(q;\, X_2)\| = \|X_1 - X_2\| \qquad (\forall\, X_1, X_2 \in \Omega_0)$$
+    </div>
+    <p>
+      在保距约束下，需要几个独立数字就能把整块三维刚体在空间里彻底钉死？一步步数清楚：
+    </p>
+    <ol>
+      <li><strong>定参考点位置（3 个自由度）</strong>：先把刚体上某一个参考点（例如 $X = 0$）放到三维空间位置 $p \in \mathbb{R}^3$。此时刚体不能再平移，但还能绕 $p$ 任意转动；</li>
+      <li><strong>定第一根基准轴（2 个自由度）</strong>：在刚体上选一根固定单位轴 $e_1$，确定它此刻指向三维单位球面上的哪个方向（球面是 2 维的）；</li>
+      <li><strong>定第二根基准轴（1 个自由度）</strong>：刚体还能绕 $e_1$ 自转，再选一根垂直于 $e_1$ 的单位轴 $e_2$，它只能落在垂直于 $e_1$ 的单位圆上（圆周是 1 维的）；</li>
+      <li><strong>第三根轴自动锁死（0 个自由度）</strong>：因为保距且不发生镜像翻转，第三根单位轴 $e_3 = e_1 \times e_2$ 已被唯一决定，刚体上每一个物质点 $X$ 的位置随之全部锁定！</li>
+    </ol>
+    <p>
+      把这三根互相垂直的单位轴按列排成一个 $3\times 3$ 矩阵 $R = [e_1,\; e_2,\; e_3]$（因为轴长均为 1 且两两垂直，它恰好满足正交条件 $R^T R = I_3,\; \det R = 1$）。
+      于是，$3 + 2 + 1 = \mathbf{6}$ 个自由度的刚体状态被完整编码为 $q = (p, R)$，而从编码 $q$ 到任意物质点 $X$ 的欧式映射就是：
     </p>
     <div class="math-card highlight">
-      $$x(q;\, X) = p + R X \in \mathbb{R}^3, \qquad q = (p, R),\;\; X \in \Omega_0$$
+      $$q = (p, R), \qquad x(q;\, X) = p + R X \in \mathbb{R}^3 \qquad (R^T R = I_3,\;\det R = 1)$$
       <div class="math-note">
-        任意两物质点 $X_1, X_2 \in \Omega_0$ 之间的距离自动守恒：$\|x(q;\,X_1) - x(q;\,X_2)\|^2 = \|R(X_1 - X_2)\|^2 = (X_1 - X_2)^T R^T R (X_1 - X_2) = \|X_1 - X_2\|^2$。
-        如果把刚体某一点固定在原点（定点刚体/陀螺），只需删掉 $p$，直接写 $x(R;\, X) = R X$。
+        <strong>为什么用 $3\times 3$ 矩阵 $R$（或 4 维单位四元数）而不是直接用 3 个角度来编码旋转？</strong>
+        因为三维旋转空间本身是弯曲闭合的，任意 3 个全局实数坐标都会在某个姿态出现奇点（万向锁）；用 $R$（9 个数附带 $R^T R = I_3$）是零奇点、且让 $x(q;\, X) = p + R X$ 保持最简洁线性形式的标准编码。无论底层存成矩阵还是四元数，它编码的始终是那 3 个旋转自由度。如果把参考点钉死在原点（定点陀螺），只需从 $q$ 中删掉 $p$，编码立刻缩成 $q = R$（3 维）。
       </div>
     </div>
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 1</span> 观察 $x_i = p + R X_i$ 与正交矩阵 $R$</div>
-        <div class="demo-hint">拖拽旋转 3D 视角；调整 $p$ 和三轴转角，实时验证 $R^T R = I_3$</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 1</span> 体验编码 $q = (p, R)$ 如何唯一决定 $x(q;\, X) = p + R X$</div>
+        <div class="demo-hint">拖拽旋转 3D 视角；调节 $p$ 和三轴基准姿态，观察正交矩阵 $R$（三根彩色坐标轴）如何唯一钉死所有物质点</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:330px; cursor:grab;">
           <canvas id="sd1"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="sub-heading">平移向量 $p$</div>
+          <div class="sub-heading">位置编码 $p$（3 自由度）</div>
           <div class="slider-grid-3">
             <div class="control-row">
               <div class="control-label"><span>$p_x$</span><span class="control-val" id="sd1-vpx">0.30</span></div>
@@ -77,7 +94,7 @@
               <input type="range" id="sd1-pz" min="-1.0" max="1.0" step="0.05" value="0.0">
             </div>
           </div>
-          <div class="sub-heading">构造正交旋转矩阵 $R$</div>
+          <div class="sub-heading">姿态编码 $R$（3 自由度，构成三根正交轴）</div>
           <div class="slider-grid-3">
             <div class="control-row">
               <div class="control-label"><span>$\alpha$</span><span class="control-val" id="sd1-va">0.40</span></div>
@@ -101,57 +118,58 @@
   <!-- SECTION 2 -->
   <section class="chapter" id="s2">
     <div class="chapter-num">Detail 02</div>
-    <h2>一阶求导：在“刚体不变形”的约束下对 $x = p + R X$ 求导</h2>
+    <h2>编码 $q$ 的变化率：在“保距约束”下对 $x(q;\, X) = p + R X$ 求导</h2>
     <p>
-      让位姿随时间变化，直接对 $x(t;\, X) = p(t) + R(t) X$ 求时间导数，得到 $\dot{x} = \dot{p} + \dot{R} X$。
-      但 $R$ 是一个 $3\times 3$ 矩阵（9 个数），它的导数 $\dot{R}$ <strong>不能自由取 9 个任意值</strong>——我们要求的是：<strong>在“刚体不变形”这个约束条件下，$x = p + R X$ 的合法导数是什么？</strong>
+      找到状态编码 $q = (p, R)$ 后，下一步是描述<strong>状态 $q(t)$ 如何随时间变化</strong>。
+      直接对 $x(q(t);\, X) = p(t) + R(t) X$ 求导，得到 $\dot{x} = \dot{p} + \dot{R} X$。
+      但注意：$R$ 用了 9 个数来编码 3 个旋转自由度，它的导数 $\dot{R}$ 不能自由取 9 个任意值——我们要求的是<strong>在刚体唯一约束“保距不变形”的前提下，$q$ 的合法变化率长什么样</strong>。
     </p>
     <p>
-      把“刚体不变形”写成精确的约束方程：任取两个物质点 $X_1, X_2$，记它们的参考差向量 $\Delta X = X_1 - X_2$、当前差向量 $\Delta x(t) = x(t;\,X_1) - x(t;\,X_2) = R(t)\,\Delta X$，刚体不变形就是要求对<strong>所有</strong> $\Delta X$ 都有：
+      任取两个物质点，记参考差向量 $\Delta X = X_1 - X_2$、当前差向量 $\Delta x(t) = R(t)\,\Delta X$：
     </p>
     <div class="math-card">
-      $$x(t;\, X) = p(t) + R(t) X, \qquad \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
+      $$x(q;\, X) = p + R X, \qquad \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
       <div class="math-note">
-        左侧是位置映射，右侧是刚体不变形约束。
+        左侧是状态编码到欧式空间的映射，右侧是刚体唯一的保距约束。
       </div>
     </div>
     <p>
-      现在把映射和约束<strong>联立求导</strong>：
+      把映射和保距约束<strong>联立求导</strong>：
     </p>
     <ol>
-      <li>对相对向量 $\Delta x = R\,\Delta X$ 求导，并用 $\Delta X = R^T \Delta x$ 换回当前空间向量，得到当前空间里的速度线性变换矩阵 $A \equiv \dot{R} R^T$：
+      <li>对 $\Delta x = R\,\Delta X$ 求导，并用 $\Delta X = R^T \Delta x$ 换回当前空间向量，记 $A \equiv \dot{R} R^T$：
         $$\Delta\dot{x} = \dot{R}\,\Delta X = \underbrace{\big(\dot{R} R^T\big)}_{A}\,\Delta x$$
       </li>
-      <li>对“不变形约束” $\|\Delta x(t)\|^2 = \text{const}$ 求导，代入 $\Delta\dot{x} = A\,\Delta x$：
+      <li>对保距约束 $\|\Delta x(t)\|^2 = \text{const}$ 求导，代入 $\Delta\dot{x} = A\,\Delta x$：
         $$\frac{d}{dt}\|\Delta x\|^2 = 2\,\Delta x^T \Delta\dot{x} = 2\,\Delta x^T A\,\Delta x = 0 \qquad (\forall\,\Delta x \in \mathbb{R}^3)$$
       </li>
     </ol>
     <div class="math-card">
       $$\Delta x^T A\,\Delta x = 0 \;\;(\forall\,\Delta x \in \mathbb{R}^3) \quad\Longleftrightarrow\quad A^T = -A$$
       <div class="math-note">
-        （在矩阵形式上，不变形约束即 $R(t) R(t)^T = I_3$，直接对其用乘积法则求导同样一步得到 $\dot{R} R^T + (\dot{R} R^T)^T = 0 \iff A^T = -A$。）
+        （等价地，对矩阵保距约束 $R(t) R(t)^T = I_3$ 直接用乘积法则求导，也一步得到 $\dot{R} R^T + (\dot{R} R^T)^T = 0 \iff A^T = -A$。）
       </div>
     </div>
     <p>
-      这一条不变形约束，立刻把 $\dot{R}$ 的 9 个未知数压缩成了 <strong>3 个独立自由度</strong>：因为任何 $3\times 3$ 反对称矩阵（$A^T = -A$）对角线必为 $0$，上下对称位置互为相反数，只能由 3 个数字 $(\omega_x, \omega_y, \omega_z)$ 决定。把 $A$ 写出来往任意向量 $r$ 上一乘，逐分量恰好就是三维叉积 $\omega \times r$：
+      保距约束把 $\dot{R}$ 的 9 个数瞬间压回了原本的 <strong>3 个独立自由度</strong>：任何 $3\times 3$ 反对称矩阵（$A^T = -A$）对角线必为 $0$、上下互为相反数，只能由 3 个独立数字 $(\omega_x, \omega_y, \omega_z)$ 决定。把它写出来往任意向量 $r$ 上一乘，逐分量恰好就是三维叉积 $\omega \times r$：
     </p>
     <div class="math-card">
       $$A = \dot{R} R^T = \begin{bmatrix} 0 & -\omega_z & \omega_y \\ \omega_z & 0 & -\omega_x \\ -\omega_y & \omega_x & 0 \end{bmatrix} \equiv [\omega]_\times \quad\Longrightarrow\quad \dot{R} = [\omega]_\times R$$
     </div>
     <p>
-      最后把 $\dot{R} = [\omega]_\times R$ 代回 $\dot{x} = \dot{p} + \dot{R} X$（记 $r = R X$，并利用 $\omega \times r = -[r]_\times \omega$）。因为 $q = (p, R)$ 里的 $R$ 有 9 个数，但经过刚体不变形约束压缩后，刚体整体的独立速度恰好只有 <strong>6 个数</strong>（3 维平移速度 $\dot{p}$ 与 3 维角速度 $\omega$），我们把这 6 个数纵向拼成一个 6 维列向量记作 $v \equiv \begin{bmatrix}\dot{p} \\ \omega\end{bmatrix} \in \mathbb{R}^6$，于是每个物质点的三维欧式速度 $\dot{x}_i$ 就可以写成矩阵乘法：
+      这就是全部奥秘：$\omega$ 不是额外引入的新变量，它纯粹是<strong>姿态编码 $R$ 在保距约束下的 3 维无冗余变化率</strong>。把平移变化率 $\dot{p}$ 和姿态变化率 $\omega$ 拼在一起，就得到核心状态 $q$ 的 <strong>6 维无冗余速度编码 $\dot{q} \equiv [\dot{p}^T,\; \omega^T]^T \in \mathbb{R}^6$</strong>。代回 $\dot{x} = \dot{p} + \dot{R} X$（记 $r = R X$，并利用 $\omega \times r = -[r]_\times \omega$）：
     </p>
     <div class="math-card highlight">
-      $$\dot{x}_i = \dot{p} + \omega \times r_i = \underbrace{\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}}_{J_i \in \mathbb{R}^{3\times 6}} \underbrace{\begin{bmatrix} \dot{p} \\ \omega \end{bmatrix}}_{v \in \mathbb{R}^6}, \qquad J_i^T = \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}$$
+      $$\dot{x}_i = \dot{p} + \omega \times r_i = \underbrace{\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}}_{J_i(q) \in \mathbb{R}^{3\times 6}} \underbrace{\begin{bmatrix} \dot{p} \\ \omega \end{bmatrix}}_{\dot{q} \in \mathbb{R}^6}, \qquad J_i^T = \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}$$
       <div class="math-note">
-        注意区分符号：<strong>$\dot{x}_i \in \mathbb{R}^3$</strong> 是第 $i$ 个物质点在欧式空间里的三维线速度（包含 $\omega \times r_i$）；<strong>$v = [\dot{p}^T,\; \omega^T]^T \in \mathbb{R}^6$</strong> 是整块刚体的 6 维独立速度向量（它扮演的就是一般系统里 $\dot{q}$ 的角色）。
+        与主教程完全对齐：核心变量依然是 $q$ 与它的 6 维独立变化率 $\dot{q} = [\dot{p}^T,\; \omega^T]^T$；$J_i(q)$ 则是把 6 维自由度变化率 $\dot{q}$ 前推（Pushforward）到物质点 $X_i$ 三维欧式速度 $\dot{x}_i$ 的线性映射。
       </div>
     </div>
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 2</span> 透视 $J_i = [I_3,\; -[r_i]_\times]$ 的 6 列线性叠加</div>
-        <div class="demo-hint">拖动 $\dot{p}$ 和 $\omega$，看每个质点的 3D 速度如何由 6 列向量线性合成</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 2</span> 透视 $J_i(q) = [I_3,\; -[r_i]_\times]$ 如何把 6 维 $\dot{q}$ 映射到每个点的速度 $\dot{x}_i$</div>
+        <div class="demo-hint">拖动 $\dot{q}$ 的 6 个分量（$\dot{p}$ 与 $\omega$），看每个质点的 3D 速度如何由 $J_i$ 的 6 列线性合成</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:330px; cursor:grab;">
@@ -163,7 +181,7 @@
             <button class="btn" id="sd2-rot">纯旋转</button>
             <button class="btn active" id="sd2-mix">三维螺旋</button>
           </div>
-          <div class="sub-heading">平移速度 $\dot{p}$</div>
+          <div class="sub-heading">$\dot{q}$ 的平移部分 $\dot{p}$</div>
           <div class="slider-grid-3">
             <div class="control-row">
               <div class="control-label"><span>$\dot{p}_x$</span><span class="control-val" id="sd2-vpx">0.40</span></div>
@@ -178,7 +196,7 @@
               <input type="range" id="sd2-pz" min="-1.2" max="1.2" step="0.05" value="0.0">
             </div>
           </div>
-          <div class="sub-heading">角速度 $\omega$</div>
+          <div class="sub-heading">$\dot{q}$ 的姿态变化部分 $\omega$</div>
           <div class="slider-grid-3">
             <div class="control-row">
               <div class="control-label"><span>$\omega_x$</span><span class="control-val" id="sd2-vwx">0.40</span></div>
@@ -202,30 +220,29 @@
   <!-- SECTION 3 -->
   <section class="chapter" id="s3">
     <div class="chapter-num">Detail 03</div>
-    <h2>连接物理层：为了做欧式加速度投影，必须算出二阶导 $\ddot{x}$</h2>
+    <h2>连接物理层：为了决定自由度加速度 $\ddot{q}$，必须算出欧式加速度 $\ddot{x}$</h2>
     <p>
-      前两节我们做的全是纯几何与运动学（给定 $p(t), R(t)$，算出点的位置 $x$ 和速度 $\dot{x}$），还没有引入物理规律。
-      现在要回答核心问题：<strong>给刚体施加外力 $f_i$，下一刻它会怎么加速运动？</strong>
+      前两节完成了状态编码 $q$ 及其速度 $\dot{q}$ 到欧式空间的映射。现在要预测刚体在受力后怎么演化——也就是要解出自由度的二阶变化率 $\ddot{q} = [\ddot{p}^T,\; \dot{\omega}^T]^T \in \mathbb{R}^6$。
     </p>
     <p>
-      回到主教程第 1 章唯一的物理原则——<strong>欧式空间里的距离最短原则</strong>：如果没有刚体限制，每个物质点在外力 $f_i$ 下本应获得自由加速度 $a_i^{\text{free}} = f_i / m_i$；受刚体映射限制时，系统只会在刚体允许的所有欧式加速度 $\ddot{x}_i$ 里，选出离 $a_i^{\text{free}}$ 质量加权欧氏距离最近的那一个。
-      因此，我们必须把上一节的速度 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$），才能知道“刚体到底允许哪些 $\ddot{x}_i$”：
+      回到主教程第 1 章唯一的物理原则——<strong>欧式空间里的距离最短原则</strong>：如果没有保距约束，每个物质点在外力 $f_i$ 下本应获得自由加速度 $a_i^{\text{free}} = f_i / m_i$；受映射 $x(q;\, X)$ 约束时，系统会选出一个 $\ddot{q}$，使它对应的欧式加速度 $\ddot{x}_i(\ddot{q})$ 离 $a_i^{\text{free}}$ 的质量加权欧氏距离最近。
+      因此，我们把 $\dot{x}_i = J_i(q)\,\dot{q} = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$），得到 $\ddot{q}$ 对应的全部允许欧式加速度：
     </p>
     <div class="math-card highlight">
-      $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \dot{v}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i v}$$
+      $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \ddot{q}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i \dot{q}}$$
       <div class="math-note">
-        其中 $\dot{v} = \begin{bmatrix}\ddot{p} \\ \dot{\omega}\end{bmatrix} \in \mathbb{R}^6$ 是刚体 6 维速度向量 $v$ 的时间导数；而 $\dot{J}_i = \begin{bmatrix}0 & -[\dot{r}_i]_\times\end{bmatrix}$，因此 $\dot{J}_i v = -[\dot{r}_i]_\times \omega = \omega \times \dot{r}_i = \omega \times (\omega \times r_i)$。
+        其中 $\ddot{q} = \begin{bmatrix}\ddot{p} \\ \dot{\omega}\end{bmatrix} \in \mathbb{R}^6$；且 $\dot{J}_i = \begin{bmatrix}0 & -[\dot{r}_i]_\times\end{bmatrix}$，故 $\dot{J}_i \dot{q} = -[\dot{r}_i]_\times \omega = \omega \times \dot{r}_i = \omega \times (\omega \times r_i)$。
       </div>
     </div>
     <p>
-      这一步求导立刻揭示了一个关键的几何现象：哪怕刚体本身没有任何加速（$\ddot{p} = 0,\; \dot{\omega} = 0$），只要它正在旋转，物质点在平直空间里依然拥有真实的加速度 <span class="tag-c">$\dot{J}_i v = \omega \times (\omega \times r_i)$</span>。
-      而且在三维空间里，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>，只要 $\omega \cdot r_i \neq 0$，圆心就<strong>不在原点 $O$</strong>——因此 $\omega \times (\omega \times r_i)$ 指向转轴而非原点，与径向向量 $r_i$ 并不共线，从而 $r_i \times (\dot{J}_i v) \neq 0$。这正是下一节三维刚体出现独特旋转耦合的根源！
+      这一步求导立刻揭示了编码 $q \mapsto x(q;\, X)$ 的<strong>几何弯曲效应</strong>：哪怕自由度加速度 $\ddot{q} = 0$，只要姿态正在旋转（$\omega \neq 0$），物质点在平直空间里依然拥有真实的加速度 <span class="tag-c">$\dot{J}_i \dot{q} = \omega \times (\omega \times r_i)$</span>。
+      而且在三维空间里，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>，只要 $\omega \cdot r_i \neq 0$，圆心就<strong>不在原点 $O$</strong>——因此 $\omega \times (\omega \times r_i)$ 指向转轴而非原点，与径向向量 $r_i$ 不共线，从而 $r_i \times (\dot{J}_i \dot{q}) \neq 0$。
     </p>
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 3</span> 看清 3D 弯曲加速度 $\dot{J}_i v$ 与 $r_i \times (\dot{J}_i v)$</div>
-        <div class="demo-hint">调节质点沿轴高度 $h$（即 $\omega\cdot r$），观察 $\dot{J}v$ 始终指向转轴圆心而非原点 $O$</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 3</span> 看清 3D 弯曲加速度 $\dot{J}_i \dot{q}$ 与 $r_i \times (\dot{J}_i \dot{q})$</div>
+        <div class="demo-hint">调节质点沿轴高度 $h$（即 $\omega\cdot r$），观察 $\dot{J}\dot{q}$ 始终指向转轴圆心而非原点 $O$</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:330px; cursor:grab;">
@@ -259,23 +276,23 @@
   <!-- SECTION 4 -->
   <section class="chapter" id="s4">
     <div class="chapter-num">Detail 04</div>
-    <h2>代入欧式最小距离原则并展开：惯量矩阵与三维翻转项从哪来？</h2>
+    <h2>求解 $\ddot{q}$：代入欧式最小距离原则并展开，看看惯量与翻转项从哪来</h2>
     <p>
-      现在把上一节算出的允许加速度 $\ddot{x}_i(\dot{v}) = J_i \dot{v} + \dot{J}_i v$ 直接代入欧式距离最短原则（质量加权最小二乘）：
+      把上一节算出的允许加速度 $\ddot{x}_i(\ddot{q}) = J_i \ddot{q} + \dot{J}_i \dot{q}$ 直接代入欧式距离最短原则（质量加权最小二乘），求最优自由度加速度 $\ddot{q}^*$：
     </p>
     <div class="math-card">
-      $$\dot{v}^* = \arg\min_{\dot{v}} \;\frac{1}{2}\sum_{i=1}^N m_i \left\| J_i \dot{v} + \dot{J}_i v - \frac{f_i}{m_i} \right\|^2 \quad\Longleftrightarrow\quad \big(J^T W J\big)\dot{v} + J^T W(\dot{J}v) = J^T f$$
+      $$\ddot{q}^* = \arg\min_{\ddot{q} \in \mathbb{R}^6} \;\frac{1}{2}\sum_{i=1}^N m_i \left\| J_i \ddot{q} + \dot{J}_i \dot{q} - \frac{f_i}{m_i} \right\|^2 \quad\Longleftrightarrow\quad \big(J^T W J\big)\ddot{q} + J^T W(\dot{J}\dot{q}) = J^T f$$
       <div class="math-note">
-        对二次函数关于 $\dot{v}$ 求梯度并令其等于 $0$，一步直接回到主教程的统一投影方程。
+        对二次函数关于 $\ddot{q}$ 求梯度并令其等于 $0$，一步直接回到主教程的统一投影方程。
       </div>
     </div>
     <p>
-      下面把单刚体的 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i v = \omega\times(\omega\times r_i)$ 直接乘开（取参考点 $p$ 在质心，使 $\sum m_i r_i = 0$）：
+      下面把单刚体的 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i \dot{q} = \omega\times(\omega\times r_i)$ 直接乘开（选参考点 $p$ 在质心处，使 $\sum m_i r_i = 0$）：
     </p>
     <div class="table-wrap">
       <table>
         <thead>
-          <tr><th>抽象项</th><th>代入单刚体 $J_i$ 求和</th><th>展开结果</th></tr>
+          <tr><th>抽象项</th><th>代入单刚体 $J_i$ 求和</th><th>展开结果（对自由度 $q$ 的物理诠释）</th></tr>
         </thead>
         <tbody>
           <tr>
@@ -284,14 +301,14 @@
             <td>$\begin{bmatrix} m I_3 & 0 \\ 0 & I_w \end{bmatrix}$，其中 $I_w = \sum m_i(\|r_i\|^2 I_3 - r_i r_i^T) = R I_0 R^T$</td>
           </tr>
           <tr>
-            <td><strong>$J^T W(\dot{J}v)$</strong></td>
+            <td><strong>$J^T W(\dot{J}\dot{q})$</strong></td>
             <td>$\sum m_i \begin{bmatrix} \omega\times(\omega\times r_i) \\ r_i \times (\omega\times(\omega\times r_i)) \end{bmatrix}$</td>
             <td>$\begin{bmatrix} 0 \\ \omega \times (I_w \omega) \end{bmatrix}$（见下方 2 行初等验证）</td>
           </tr>
           <tr>
             <td><strong>$J^T f$</strong></td>
             <td>$\sum \begin{bmatrix} f_i \\ r_i \times f_i \end{bmatrix}$</td>
-            <td>$\begin{bmatrix} F_{\text{net}} \\ \tau_{\text{net}} \end{bmatrix}$（合力与合力矩）</td>
+            <td>$\begin{bmatrix} F_{\text{net}} \\ \tau_{\text{net}} \end{bmatrix}$（外力在 $q$ 的平移与旋转自由度上的投影）</td>
           </tr>
         </tbody>
       </table>
@@ -308,22 +325,27 @@
     </div>
 
     <div class="math-card highlight">
-      $$m\ddot{p} = \sum f_i, \qquad I_w \dot{\omega} + \omega \times (I_w \omega) = \sum r_i \times f_i$$
+      $$m\ddot{p} = F_{\text{net}}, \qquad I_w \dot{\omega} + \omega \times (I_w \omega) = \tau_{\text{net}}$$
+      <div class="math-note">
+        经典刚体动力学方程并不是独立公理——它只是核心自由度编码 $q = (p, R)$ 的演化方程在质心参考系下的分块展开。
+      </div>
     </div>
   </section>
 
   <!-- SECTION 5 -->
   <section class="chapter" id="s5" style="margin-bottom:24px;">
     <div class="chapter-num">Detail 05</div>
-    <h2>离散时间彩蛋：直接在位置层优化，连二阶导弯曲项都不用算！</h2>
+    <h2>离散时间彩蛋：直接优化下一帧编码 $q^{n+1}$，连二阶导弯曲项都不用算！</h2>
     <p>
-      如果在离散时间步长 $h$ 下直接最小化欧式距离 $\min_q \frac{1}{2\tilde{h}^2}\sum m_i\|x_i(q) - \tilde{x}_i\|^2$（BDF2：$\tilde{h}=\frac{2}{3}h$），求解器全程只需 $x_i(q)$ 与 $J_i(q)$，<strong>从未写过一行 $\omega\times(I_w\omega)$</strong>，照样精确跑出零外力太空 T 型手柄翻转！
+      既然整套理论的核心始终是状态编码 $q$ 与映射 $x(q;\, X)$，那么在离散时间步长 $h$ 下还可以更彻底：
+      直接把欧式距离最短原则写在位置层，以<strong>下一帧状态 $q^{n+1}$</strong> 为变量求解 $\min_{q} \frac{1}{2\tilde{h}^2}\sum m_i\|x(q;\, X_i) - \tilde{x}_i\|^2$（BDF2：$\tilde{h}=\frac{2}{3}h$）。
+      求解器全程只需映射 $x(q;\, X)$ 与一阶导 $J(q;\, X)$，<strong>从未写过一行 $\omega\times(I_w\omega)$</strong>，照样精确跑出零外力太空 T 型手柄翻转！
     </p>
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 4</span> 单刚体零外力翻转：连续 RK4（算 $\dot{J}v$）vs 离散 BDF2（不算 $\dot{J}v$）</div>
-        <div class="demo-hint">实时切换两种求解方式或绕 X/Y/Z 轴旋转，验证离散位置优化无需 $\dot{J}v$ 也能精确复现翻转</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 4</span> 单刚体零外力翻转：连续 RK4（算 $\dot{J}\dot{q}$）vs 离散 BDF2（直接优化 $q^{n+1}$）</div>
+        <div class="demo-hint">实时切换两种求解方式或绕 X/Y/Z 轴旋转，验证直接优化 $q^{n+1}$ 无需显式二阶导也能精确复现翻转</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:340px; cursor:grab;">
@@ -331,8 +353,8 @@
         </div>
         <div class="controls-panel">
           <div class="btn-group">
-            <button class="btn active" id="sd4-rk4">连续 RK4 (算 J̇v)</button>
-            <button class="btn" id="sd4-bdf2">离散 BDF2 (不算 J̇v)</button>
+            <button class="btn active" id="sd4-rk4">连续 RK4 (算 J̇q̇)</button>
+            <button class="btn" id="sd4-bdf2">离散 BDF2 (直接优化 q)</button>
           </div>
           <div class="btn-group">
             <button class="btn" id="sd4-ax-x">最小轴 X</button>
@@ -351,7 +373,7 @@
     <a class="subpage-card" href="../#ch3">
       <div>
         <span class="subpage-card-tag">合上黑盒 · 回到抽象主线</span>
-        <div class="subpage-card-title">已经看懂单刚体 $x(q) = p + R X$ 的全部细节了</div>
+        <div class="subpage-card-title">已经看懂单刚体编码 $q = (p, R)$ 与映射 $x(q;\, X)$ 的全部细节了</div>
         <div class="subpage-card-desc">
           现在把单刚体重新封装成一个干净的原子积木块，回到主教程第 3 章，看看如何用映射复合、$M(q)$ 耦合、MinCoo/MaxCoo 与闭环约束搭起任意复杂的多体系统。
         </div>
