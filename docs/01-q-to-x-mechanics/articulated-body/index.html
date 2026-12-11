@@ -248,66 +248,38 @@
       </div>
     </div>
 
-    <h3>第一步：用固定副连接两个活动副（根 $\to$ 叶前推）</h3>
+    <h3>第一步：三个基本副的局部导数接口</h3>
     <p>
-      把关节 2 安装在连杆 1 上，首先必须说明<strong>关节 2 安装在连杆 1 的什么位置与什么朝向</strong>——这正是 0 自由度<strong>固定副</strong> $\phi_{\text{fixed}, 2}$ 的作用：给定相对连杆 1 的固定安装位置 $t_{12} \in \mathbb{R}^3$ 与固定安装朝向 $R_{12} \in SO(3)$，
-    </p>
-    <div class="math-card">
-      $$\phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}, \qquad \frac{\partial \phi_{\text{fixed}, 2}}{\partial y} = R_{12}$$
-    </div>
-    <p>
-      于是，对任意两个上下游活动副 $\phi_1(q_1;\, \cdot)$ 与 $\phi_2(q_2;\, \cdot)$，连杆 1 上的点 $X \in \Omega_{0,1}$ 直接经由 $\phi_1$ 送到世界系；连杆 2 上的点 $X \in \Omega_{0,2}$ 先经由 $\phi_2$ 在关节 2 局部运动，再经由固定副 $\phi_{\text{fixed}, 2}$ 放置到连杆 1 上的安装位 $(R_{12}, t_{12})$，最后经由 $\phi_1$ 随连杆 1 一起运动到世界系：
-    </p>
-    <div class="math-card highlight">
-      $$\begin{aligned}
-      x^{(1)}(q_1;\, X) &= \phi_1(q_1;\, X) \\
-      x^{(2)}(q_1, q_2;\, X) &= \phi_1\Big(q_1;\; \phi_{\text{fixed}, 2}\big(\phi_2(q_2;\, X)\big)\Big)
-      \end{aligned}$$
-    </div>
-    <p>
-      记中间输出 $y = \phi_2(q_2;\, X)$ 与 $z = \phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}$。固定副有 0 个自由度，不向 $J$ 新增列；对上述嵌套直接应用复合函数求导法则，得到通用的两级组装模板：
-    </p>
-    <div class="math-card highlight">
-      $$\begin{aligned}
-      J^{(1)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, X) & 0 \end{bmatrix} \\[8pt]
-      J^{(2)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, z) & \dfrac{\partial \phi_1}{\partial z}\, R_{12}\,\dfrac{\partial \phi_2}{\partial q_2}(q_2;\, X) \end{bmatrix}
-      \end{aligned}$$
-      <div class="math-note">
-        <strong>组合性的核心结构：</strong>每个活动副只需提供两个局部导数接口——对自身自由度的导数 $\frac{\partial \phi_k}{\partial q_k}$（产生本关节速度）和对输入点的导数 $\frac{\partial \phi_k}{\partial y}$（传递子连杆位移）；中间夹的固定副不增加自由度，只通过 $t_{12}$ 改变上游力臂 $z$、通过 $R_{12}$ 旋转下游导数方向。程序只需<strong>从根向叶</strong>依次接起这些局部接口，即可组装任意多副的 $J^{(k)}$。
-      </div>
-    </div>
-
-    <h3>第二步：填入移动副与转动副的单副接口</h3>
-    <p>
-      给定任意单位轴 $u_1, u_2 \in \mathbb{R}^3$（$\|u_1\|=\|u_2\|=1$），两个基本副各自的单副导数接口为：
+      把关节 2 安装到连杆 1 上，需要用 0 自由度<strong>固定副</strong>指定安装位置 $t_{12} \in \mathbb{R}^3$ 与安装朝向 $R_{12} \in SO(3)$。先写出三个基本副各自的局部映射、对自身自由度的导数与对输入点 $y$ 的导数（给定任意单位轴 $u \in \mathbb{R}^3,\; \|u\|=1$）：
     </p>
     <ul>
-      <li><strong>移动副</strong> $\phi_{\text{pris}}(s;\, y) = s\,u + y$：
-        $$\frac{\partial \phi_{\text{pris}}}{\partial s} = u, \qquad \frac{\partial \phi_{\text{pris}}}{\partial y} = I_3$$
+      <li><strong>固定副</strong>（0 自由度，不增 $J$ 的列）：
+        $$\phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}, \qquad \frac{\partial \phi_{\text{fixed}, 2}}{\partial y} = R_{12}$$
       </li>
-      <li><strong>转动副</strong> $\phi_{\text{rev}}(\theta;\, y) = \operatorname{Rot}(u, \theta)\,y$（记 $R = \operatorname{Rot}(u, \theta)$）：
-        $$\frac{\partial \phi_{\text{rev}}}{\partial \theta} = u \times (R\, y), \qquad \frac{\partial \phi_{\text{rev}}}{\partial y} = R$$
+      <li><strong>移动副</strong>（1 自由度 $s$）：
+        $$\phi_{\text{pris}}(s;\, y) = s\,u + y, \qquad \frac{\partial \phi_{\text{pris}}}{\partial s} = u, \qquad \frac{\partial \phi_{\text{pris}}}{\partial y} = I_3$$
+      </li>
+      <li><strong>转动副</strong>（1 自由度 $\theta$，记 $R = \operatorname{Rot}(u, \theta)$）：
+        $$\phi_{\text{rev}}(\theta;\, y) = R\, y, \qquad \frac{\partial \phi_{\text{rev}}}{\partial \theta} = u \times (R\, y), \qquad \frac{\partial \phi_{\text{rev}}}{\partial y} = R$$
       </li>
     </ul>
-    <p>
-      把这两个单副接口按嵌套层次依次填入第一步的通用模板（含固定副安装位姿 $(R_{12}, t_{12})$），每一层嵌套公式右侧配有独立的交互式 3D 图示：
-    </p>
 
-    <!-- NESTING CARD 1: PRISMATIC + FIXED -->
+    <h3>第二步：逐层嵌套推导（根 $\to$ 叶前推）</h3>
+
+    <p><strong>（1）移动副 + 固定副</strong>：连杆 1 沿轴 $u_1$ 滑移 $s$，并带着安装位姿为 $(R_{12}, t_{12})$ 的固定座一起平动。固定副有 0 个自由度，由链式法则直接得到：</p>
+    <div class="math-card">
+      $$x = \phi_{\text{pris}}\big(s;\, \phi_{\text{fixed}, 2}(X)\big), \qquad J = \begin{bmatrix} \dfrac{\partial \phi_{\text{pris}}}{\partial s} \end{bmatrix} = \begin{bmatrix} u_1 \end{bmatrix}$$
+    </div>
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图示 1</span> ① 移动副 + 固定副（$\phi_{\text{pris}} \circ \phi_{\text{fixed}, 2}$）</div>
-        <div class="demo-hint">调节滑移 $s$ 与固定副完整 3D 位姿（平移 $t_{12}$ + 旋转 $R_{12}$），观察安装座随滑块整体平动、固定副不增 $J$ 的列</div>
+        <div class="demo-title"><span class="demo-badge">3D 图示 1</span> 移动副 + 固定副（$\phi_{\text{pris}} \circ \phi_{\text{fixed}, 2}$）</div>
+        <div class="demo-hint">调节滑移 $s$ 与固定副完整 3D 位姿（平移 $t_{12}$ + 旋转 $R_{12}$），观察安装锚点 $o_2 = s\,u_1 + t_{12}$ 与 $J = [u_1]$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:370px; cursor:grab;">
+        <div class="canvas-wrap" style="height:310px; cursor:grab;">
           <canvas id="ad-m1"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="inline-formula">
-            $$x = \phi_{\text{pris}}\big(s;\, \phi_{\text{fixed}, 2}(X)\big)$$
-            $$J = \begin{bmatrix} u_1 \end{bmatrix}, \qquad o_2 = s\,u_1 + t_{12}$$
-          </div>
           <div class="control-row">
             <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm1-vq1">0.30</span></div>
             <input type="range" id="adm1-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
@@ -347,21 +319,20 @@
       </div>
     </div>
 
-    <!-- NESTING CARD 2: FIXED + REVOLUTE -->
+    <p><strong>（2）固定副 + 转动副</strong>：把绕局部轴 $u_2$ 旋转的转动副装在固定位姿 $(R_{12}, t_{12})$ 上。记 $y = \phi_{\text{rev}}(\theta;\, X) = r_{\text{local}}$，世界系转轴 $u_2^w = R_{12} u_2$、相对锚点向量 $r = R_{12} r_{\text{local}}$，由链式法则直接得到：</p>
+    <div class="math-card">
+      $$x = \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big), \qquad J = \begin{bmatrix} \dfrac{\partial \phi_{\text{fixed}, 2}}{\partial y}\,\dfrac{\partial \phi_{\text{rev}}}{\partial \theta} \end{bmatrix} = \begin{bmatrix} R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_2^w \times r \end{bmatrix}$$
+    </div>
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图示 2</span> ② 固定副 + 转动副（$\phi_{\text{fixed}, 2} \circ \phi_{\text{rev}}$）</div>
-        <div class="demo-hint">调节固定副 3D 平移 $t_{12}$、3D 旋转 $R_{12}$ 与转角 $\theta$，观察固定副如何把局部转轴 $u_2$ 旋成任意 3D 世界轴 $u_2^w = R_{12} u_2$</div>
+        <div class="demo-title"><span class="demo-badge">3D 图示 2</span> 固定副 + 转动副（$\phi_{\text{fixed}, 2} \circ \phi_{\text{rev}}$）</div>
+        <div class="demo-hint">调节固定副 3D 平移 $t_{12}$、3D 旋转 $R_{12}$ 与转角 $\theta$，观察固定副如何把局部转轴 $u_2$ 旋成世界轴 $u_2^w = R_{12} u_2$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:370px; cursor:grab;">
+        <div class="canvas-wrap" style="height:310px; cursor:grab;">
           <canvas id="ad-m2"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="inline-formula">
-            $$x = \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)$$
-            $$J = \begin{bmatrix} R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_2^w \times r \end{bmatrix}$$
-          </div>
           <div class="sub-heading">固定副 3D 平移 $t_{12} = (t_x, t_y, t_z)$</div>
           <div class="slider-grid-3">
             <div class="control-row">
@@ -401,21 +372,30 @@
       </div>
     </div>
 
-    <!-- NESTING CARD 3: PRISMATIC + FIXED + REVOLUTE -->
+    <p><strong>（3）完整两级嵌套的通用模板</strong>：对任意两个上下游活动副 $\phi_1(q_1;\, \cdot)$、$\phi_2(q_2;\, \cdot)$ 夹一个固定副 $\phi_{\text{fixed}, 2}$，记 $y = \phi_2(q_2;\, X)$ 与 $z = \phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}$，链式法则直接给出：</p>
+    <div class="math-card highlight">
+      $$\begin{aligned}
+      x^{(1)}(q_1;\, X) &= \phi_1(q_1;\, X), \qquad & J^{(1)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, X) & 0 \end{bmatrix} \\[8pt]
+      x^{(2)}(q_1, q_2;\, X) &= \phi_1\Big(q_1;\; \phi_{\text{fixed}, 2}\big(\phi_2(q_2;\, X)\big)\Big), \qquad & J^{(2)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, z) & \dfrac{\partial \phi_1}{\partial z}\, R_{12}\,\dfrac{\partial \phi_2}{\partial q_2}(q_2;\, X) \end{bmatrix}
+      \end{aligned}$$
+    </div>
+
+    <p>把上面（1）（2）合体——<strong>移动副（轴 $u_1$）+ 固定副 $(R_{12}, t_{12})$ + 转动副（局部轴 $u_2$）</strong>，直接填入通用模板得：</p>
+    <div class="math-card highlight">
+      $$x^{(2)} = \phi_{\text{pris}}\Big(s;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)\Big), \qquad
+      J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \qquad
+      J^{(2)} = \begin{bmatrix} u_1 & I_3\,R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_1 & u_2^w \times r \end{bmatrix}$$
+    </div>
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图示 3</span> ③ 移动副 + 固定副 + 转动副（完整 2 自由度嵌套）</div>
-        <div class="demo-hint">同时调节 $s$、固定副 3D 平移 $t_{12}$ 与 3D 旋转 $R_{12}$ 以及 $\theta$，观察两列雅可比 $J^{(2)}_{:,1} = u_1$ 与 $J^{(2)}_{:,2} = u_2^w \times r$</div>
+        <div class="demo-title"><span class="demo-badge">3D 图示 3</span> 移动副 + 固定副 + 转动副（完整 2 自由度嵌套）</div>
+        <div class="demo-hint">同时调节 $s$、固定副 3D 位姿 $(t_{12}, R_{12})$ 与 $\theta$，观察两列雅可比 $J_1 = u_1$ 与 $J_2 = u_2^w \times r$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:405px; cursor:grab;">
+        <div class="canvas-wrap" style="height:345px; cursor:grab;">
           <canvas id="ad-m3"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="inline-formula">
-            $$x^{(2)} = \phi_{\text{pris}}\Big(s;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)\Big)$$
-            $$J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \quad J^{(2)} = \begin{bmatrix} u_1 & u_2^w \times r \end{bmatrix}$$
-          </div>
           <div class="control-row">
             <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm3-vq1">0.30</span></div>
             <input type="range" id="adm3-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
@@ -459,21 +439,22 @@
       </div>
     </div>
 
-    <!-- NESTING CARD 4: REVOLUTE + FIXED + PRISMATIC (REVERSE ORDER) -->
+    <p>调换上下游顺序——<strong>转动副（轴 $u_1$，记 $R_1 = \operatorname{Rot}(u_1, \theta)$）+ 固定副 $(R_{12}, t_{12})$ + 移动副（局部轴 $u_2$）</strong>，同一模板立刻给出（记 $r^{(2)} = R_1 z$、$u_2^w = R_1 R_{12} u_2$）：</p>
+    <div class="math-card">
+      $$x^{(2)} = \phi_{\text{rev}}\Big(\theta;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{pris}}(s;\, X)\big)\Big), \qquad
+      J^{(1)} = \begin{bmatrix} u_1 \times (R_1 X) & 0 \end{bmatrix}, \qquad
+      J^{(2)} = \begin{bmatrix} u_1 \times r^{(2)} & u_2^w \end{bmatrix}$$
+    </div>
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图示 4</span> ④ 反向组合：转动副 + 固定副 + 移动副</div>
-        <div class="demo-hint">对比调换上下游顺序：3D 偏置 $t_{12}$ 决定上游旋转臂 $r^{(2)} = R_1 z$，且 $R_1 R_{12}$ 旋转下游滑移轴 $u_2^w$</div>
+        <div class="demo-title"><span class="demo-badge">3D 图示 4</span> 反向嵌套：转动副 + 固定副 + 移动副</div>
+        <div class="demo-hint">对比调换顺序：3D 偏置 $t_{12}$ 计入上游旋转臂 $r^{(2)} = R_1 z$，且 $R_1 R_{12}$ 旋转下游滑移轴 $u_2^w$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:405px; cursor:grab;">
+        <div class="canvas-wrap" style="height:345px; cursor:grab;">
           <canvas id="ad-m4"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="inline-formula">
-            $$x^{(2)} = \phi_{\text{rev}}\Big(\theta;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{pris}}(s;\, X)\big)\Big)$$
-            $$J^{(1)} = \begin{bmatrix} u_1\times(R_1 X) & 0 \end{bmatrix}, \quad J^{(2)} = \begin{bmatrix} u_1\times r^{(2)} & u_2^w \end{bmatrix}$$
-          </div>
           <div class="control-row">
             <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm4-vq1">0.35</span></div>
             <input type="range" id="adm4-q1" min="-1.0" max="1.0" step="0.05" value="0.35">
