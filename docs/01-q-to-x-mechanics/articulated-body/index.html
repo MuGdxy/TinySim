@@ -237,36 +237,52 @@
 
     <h3>第一步：明确表示——单个基本副与复合映射长什么样？</h3>
     <p>
-      设滑块（连杆 1）沿世界 $X$ 轴 $e_x$ 平移 $s$，摆臂（连杆 2）挂在滑块原点上绕 $Z$ 轴 $e_z$ 转动 $\theta$。两个原子副各自的映射与单副局部导数（每个副单独求导一次、永久复用）分别是：
+      先把两个原子副各自的输入、输出与单副偏导数逐行写清楚（每个副只求导一次、永久复用）：
     </p>
-    <div class="math-card">
-      $$\phi_1(s, X) = s\,e_x + X \;\;\Big(\frac{\partial \phi_1}{\partial s} = e_x\Big),
-      \qquad
-      \phi_2(\theta, X) = R_z(\theta)\,X \;\;\Big(\frac{\partial \phi_2}{\partial \theta} = e_z \times r_{\text{local}},\;\; r_{\text{local}} = R_z(\theta)X\Big)$$
-    </div>
+    <ul>
+      <li><strong>移动副 $\phi_1$</strong>（输入滑移量 $s \in \mathbb{R}$ 与任意三维点 $y \in \mathbb{R}^3$，沿世界 $X$ 轴 $e_x$ 平移）：
+        $$\begin{aligned}
+        \phi_1(s;\, y) &= s\,e_x + y \\
+        \frac{\partial \phi_1(s;\, y)}{\partial s} &= e_x, \qquad \frac{\partial \phi_1(s;\, y)}{\partial y} = I_3
+        \end{aligned}$$
+      </li>
+      <li><strong>转动副 $\phi_2$</strong>（输入转角 $\theta \in \mathbb{R}$ 与物质点局部参考坐标 $X \in \mathbb{R}^3$，绕 $Z$ 轴 $e_z$ 旋转；记 $r_{\text{local}} = R_z(\theta)\,X$）：
+        $$\begin{aligned}
+        \phi_2(\theta;\, X) &= R_z(\theta)\, X \\
+        \frac{\partial \phi_2(\theta;\, X)}{\partial \theta} &= e_z \times r_{\text{local}}
+        \end{aligned}$$
+      </li>
+    </ul>
     <p>
-      把它们拼在一起，在统一状态 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何表示就是<strong>函数复合</strong>（等价于 $4\times 4$ 齐次矩阵相乘 $T_2(s,\theta) = T_1(s)\cdot T_{\text{rev}}(\theta)$）：
+      现在把摆臂（连杆 2）挂在滑块（连杆 1）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射就是<strong>函数复合</strong>（等价于 $4\times 4$ 齐次矩阵相乘 $T_2(s,\theta) = T_1(s)\cdot T_{\text{rev}}(\theta)$）：
     </p>
     <div class="math-card highlight">
-      $$x^{(1)}(s;\, X) = \phi_1(s, X) = s\,e_x + X,
-      \qquad
-      x^{(2)}(s, \theta;\, X) = \phi_1\big(s,\; \phi_2(\theta, X)\big) = s\,e_x + R_z(\theta)\, X$$
+      $$\begin{aligned}
+      x^{(1)}(s;\, X) &= \phi_1(s;\, X) = s\,e_x + X \\
+      x^{(2)}(s, \theta;\, X) &= \phi_1\big(s;\, \phi_2(\theta;\, X)\big) = s\,e_x + R_z(\theta)\, X
+      \end{aligned}$$
     </div>
 
     <h3>第二步：结构推导（根 $\to$ 叶前推）——为什么“单副数学 + 程序遍历”严格成立？</h3>
     <p>
-      记 $y = \phi_2(\theta, X)$，对复合映射 $x^{(2)} = \phi_1(s, y)$ 直接用一次<strong>链式法则</strong>，不需要展开任何繁杂代数，核心结构立刻浮现：
+      记中间变量 $y = \phi_2(\theta;\, X) = r_{\text{local}}$，对 $x^{(1)} = \phi_1(s;\, X)$ 与复合映射 $x^{(2)} = \phi_1(s;\, y)$ 分别应用<strong>链式法则</strong>，把每一项的来源写清楚：
     </p>
     <div class="math-card highlight">
-      $$\dot{x}^{(1)} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix},
-      \qquad
-      \dot{x}^{(2)} = \underbrace{\frac{\partial \phi_1}{\partial s}}_{\text{joint 1}} \dot{s}
-      \;+\; \underbrace{\frac{\partial \phi_1}{\partial y}}_{R_1}\underbrace{\frac{\partial \phi_2}{\partial \theta}}_{\text{joint 2}} \dot{\theta}
-      = \underbrace{\begin{bmatrix} e_x & u_2 \times r \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}$$
+      $$\begin{aligned}
+      \dot{x}^{(1)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix} \\[8pt]
+      \dot{x}^{(2)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} + \frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta}\,\dot{\theta}
+      = e_x\,\dot{s} + I_3\,(e_z \times r_{\text{local}})\,\dot{\theta}
+      = \underbrace{\begin{bmatrix} e_x & e_z \times r_{\text{local}} \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}
+      \end{aligned}$$
+    </div>
+    <p>
+      如果把父节点推广成带旋转 $R_1(q_1)$ 的一般刚体变换 $\phi_1(q_1;\, y) = p_1(q_1) + R_1(q_1)\,y$，只需把上面链式法则中的 $\frac{\partial \phi_1}{\partial y}$ 换成 $R_1$，记世界系下的子关节轴 $u_2 = R_1 e_z$、世界系相对向量 $r = R_1 r_{\text{local}}$，立刻得到一般递推规则：
+    </p>
+    <div class="math-card">
+      $$\frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta} = R_1\,(e_z \times r_{\text{local}}) = (R_1 e_z) \times (R_1 r_{\text{local}}) = u_2 \times r$$
       <div class="math-note">
-        <strong>这就是 MuJoCo 架构成立的数学根源：</strong>链式法则把整机导数彻底拆成了<strong>单副局部导数</strong>与<strong>父姿态旋转 $R_1$ 的传递</strong>！
-        无论父节点是不是带旋转的任意关节，$\frac{\partial \phi_1}{\partial y} = R_1$ 都只是把子副的局部前推刚性转到世界坐标系：$R_1(e_z \times r_{\text{local}}) = (R_1 e_z)\times(R_1 r_{\text{local}}) = u_2 \times r$（本例父节点是移动副，$R_1 = I_3$，故 $u_2 = e_z,\; r = r_{\text{local}}$）。
-        因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把祖先关节轴 $u_a$ 送到世界系，就能通用拼出任意多副的 $J^{(k)}$，完全不需要对整机重做符号求导。
+        <strong>这就是 MuJoCo 架构成立的数学根源：</strong>链式法则把整机导数彻底拆成了<strong>单副局部导数</strong>与<strong>父姿态旋转 $R_1$ 的传递</strong>。
+        因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把每个祖先关节的局部轴 $u_a$ 转到世界系，就能通用拼出任意多副的 $J^{(k)}$，完全不需要对整机重做符号求导。
       </div>
     </div>
 
@@ -622,8 +638,8 @@ for k, v in OUT:
     </p>
     <ul>
       <li><strong>$H_{\text{GN}}$ 块（永远对称半正定）</strong>：$(H_{\text{GN}})_{ab} = \sum_{i\in\text{sub}(b)} J_{i,a}^T K_{x,i} J_{i,b}$。当只有惯性项（$K_{x,i}=\frac{m_i}{\tilde{h}^2}I_3$）时，$H_{\text{GN}} = \frac{1}{\tilde{h}^2} M(q)$ 就是缩放后的树状质量矩阵。</li>
-      <li><strong>$H_{\text{geo}}$ 块（3 条极简规则，与单刚体完全统一）</strong>：定义下游子树 $b$ 的 $3\times 3$ 残差张量
-        $$\mathcal{G}_b \equiv \sum_{i \in \text{sub}(b)} \Big(r_{ib}\, g_{x,i}^T - (g_{x,i}\cdot r_{ib}) I_3\Big) \qquad (r_{ib} = x_i - o_b)$$
+      <li><strong>$H_{\text{geo}}$ 块（3 条极简规则，与单刚体完全统一）</strong>：记 $r_{ib} = x_i - o_b$，定义下游子树 $b$ 的 $3\times 3$ 残差张量
+        $$\mathcal{G}_b \equiv \sum_{i \in \text{sub}(b)} \Big(r_{ib}\, g_{x,i}^T - (g_{x,i}\cdot r_{ib}) I_3\Big)$$
         则对任意祖先-子孙对 $a \preceq b$，$(H_{\text{geo}})_{ab} = (H_{\text{geo}})_{ba}^T$ 只有 3 种情况：
       </li>
     </ul>
