@@ -498,26 +498,24 @@
       </div>
     </div>
 
-    <h3>第三步：单层动力学拉回（$\text{sub}(c) \to p$）与质量矩阵递推</h3>
+    <h3>第三步：单层动力学拉回（$\text{sub}(j) \to j$）与质量矩阵递推</h3>
     <p>
-      记 $\text{sub}(j)$ 为以关节 $j$ 为根的下游整棵子树，对任意父节点 $p$ 与其子节点 $c$，物质点集合满足单层分解：
-      $$\text{sub}(p) = \text{link}(p) \;\sqcup\; \bigsqcup_{c \in \text{child}(p)} \text{sub}(c)$$
-      动力学拉回只需定义<strong>单层传递规则</strong>（从各子子树 $\text{sub}(c)$ 跨过一层汇总到父节点 $p$）：
+      设关节 $j$ 有唯一子节点 $c$（多个子节点只需对各子节点求和），记 $\text{sub}(j)$ 为关节 $j$ 的下游子树，质点 $i$ 的质量为 $m_i$，则 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$。从下游子树传到关节 $j$ 的单层拉回为：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
-      \tau_p &= \sum_{i \in \text{link}(p)} J_{i, p}^T\, f_i \;+\; \sum_{c \in \text{child}(p)} \sum_{i \in \text{sub}(c)} J_{i, p}^T\, f_i \\[8pt]
-      M_{pp} &= \sum_{i \in \text{link}(p)} J_{i, p}^T\, W_i\, J_{i, p} \;+\; \sum_{c \in \text{child}(p)} \sum_{i \in \text{sub}(c)} J_{i, p}^T\, W_i\, J_{i, p} \\[8pt]
-      M_{pc} &= \sum_{i \in \text{sub}(c)} J_{i, p}^T\, W_i\, J_{i, c}
+      \tau_j &= \sum_{i \in \text{link}(j)} J_{i, j}^T\, f_i \;+\; \sum_{i \in \text{sub}(c)} J_{i, j}^T\, f_i \\[8pt]
+      M_{jj} &= \sum_{i \in \text{link}(j)} m_i\, J_{i, j}^T J_{i, j} \;+\; \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, j} \\[8pt]
+      M_{jc} &= \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, c}
       \end{aligned}$$
       <div class="math-note">
-        ① <strong>单层力传递（叶 $\to$ 根）</strong>：子节点 $c$ 的子树外力经 $J_{i, p}^T$ 向上累加进父节点 $\tau_p$；而父连杆 $\text{link}(p) \not\subset \text{sub}(c)$，因此父连杆受力不会进入 $\tau_c$。<br>
-        ② <strong>单层惯性累加与耦合</strong>：父节点对角惯量 $M_{pp}$ 叠加自身与所有子子树 $\text{sub}(c)$；父子非对角耦合 $M_{pc}$ 只对下游子树 $\text{sub}(c)$ 求和（兄弟子树 $\text{sub}(c_1) \cap \text{sub}(c_2) = \varnothing$，故兄弟耦合恒为 $0$）。<br>
-        ③ <strong>跨层反向伴随</strong>：沿嵌套 $x = \phi_p(q_p;\, R_{pc}\,y + t_{pc})$ 往回传一层时，残差依次经 $(\frac{\partial \phi_p}{\partial z})^T$ 与 $R_{pc}^T$ 传回子节点 $c$，即 $g_y = R_{pc}^T (\frac{\partial \phi_p}{\partial z})^T g_x$。
+        ① <strong>单层力传递</strong>：子子树 $\text{sub}(c)$ 的外力经 $J_{i, j}^T$ 累加进父关节 $\tau_j$；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，因此父连杆受力不进入 $\tau_c$。<br>
+        ② <strong>单层惯性累加与耦合</strong>：对角块 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）。<br>
+        ③ <strong>跨层反向伴随</strong>：沿嵌套 $x = \phi_j(q_j;\, z)$、$z = R_{jc}\,y + t_{jc}$ 回传一层时，残差依次经 $(\frac{\partial \phi_j}{\partial z})^T$ 与 $R_{jc}^T$ 传回子节点 $c$，即 $g_y = R_{jc}^T (\frac{\partial \phi_j}{\partial z})^T g_x$。
       </div>
     </div>
     <p>
-      将图示 3（父节点 $p=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推（$\text{sub}(2)$ 即连杆 2，质量 $m_2$、质心相对关节 2 锚点向量 $r_c$、绕轴 $u_2^w$ 转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
+      将图示 3（父节点 $j=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推（$\text{sub}(2)$ 即连杆 2，总质量 $m_2$、质心相对关节 2 锚点向量 $r_c$、绕轴 $u_2^w$ 转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$M_{11} = m_1 + m_2, \qquad M_{12} = M_{21} = m_2\,u_1^T(u_2^w \times r_c) = m_2\,(u_1 \times u_2^w)\cdot r_c, \qquad M_{22} = I_{u_2}$$
