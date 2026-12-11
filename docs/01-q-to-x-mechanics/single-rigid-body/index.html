@@ -18,7 +18,7 @@
     <div class="nav-links">
       <a href="#s1">1. 刚体保距映射</a>
       <a href="#s2">2. 速度与一阶求导</a>
-      <a href="#s3">3. 加速度与二阶求导</a>
+      <a href="#s3">3. 接入牛顿定律</a>
       <a href="#s4">4. 投影方程展开</a>
       <a href="#s5">5. 离散时间优化</a>
     </div>
@@ -196,16 +196,22 @@
   <!-- SECTION 3 -->
   <section class="chapter" id="s3">
     <div class="chapter-num">Detail 03</div>
-    <h2>二阶求导：为什么匀速旋转的加速度指向转轴、而不指向原点？</h2>
+    <h2>连接物理定律：为了接入牛顿第二定律，必须算出欧式加速度</h2>
     <p>
-      对 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再用一次乘积法则，并代入 $\dot{r}_i = \omega \times r_i$：
+      前两节我们做的全是纯几何与运动学（给定 $p(t), R(t)$，算出点的位置 $x$ 和速度 $\dot{x}$），还没有引入任何一条物理定律。
+      现在要回答物理仿真的核心问题：<strong>给刚体施加外力 $f$，下一刻它会怎么加速运动？</strong>
+    </p>
+    <p>
+      在平直欧式空间里，唯一的物理定律是牛顿第二定律：
+      $$m_i \ddot{x}_i = f_i + f_i^{\text{内}}$$
+      牛顿定律的左边需要每个物质点的<strong>欧式加速度 $\ddot{x}_i$</strong>。因此，为了把外力和刚体的运动参数 $(\ddot{p}, \dot{\omega})$ 联系起来，我们必须把上一节得到的速度 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$）：
     </p>
     <div class="math-card highlight">
-      $$\ddot{x}_i = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \dot{v}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i v}$$
+      $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \dot{v}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i v}$$
     </div>
     <p>
-      质点绕转轴 $\omega$ 画出的圆，圆心落在转轴上的垂足处，只要 $\omega \cdot r_i \neq 0$，圆心就不在原点 $O$。
-      因此，弯曲加速度 <span class="tag-c">$\dot{J}_i v = \omega\times(\omega\times r_i)$</span> 指向转轴而不指向原点——它与 $r_i$ 不共线，于是投影 $r_i \times (\dot{J}_i v) \neq 0$！
+      这一步求导立刻揭示了一个关键的几何现象：哪怕刚体本身没有任何加速（$\ddot{p} = 0,\; \dot{\omega} = 0$），只要它正在旋转，物质点在平直空间里依然拥有真实的加速度 <span class="tag-c">$\dot{J}_i v = \omega \times (\omega \times r_i)$</span>。
+      而且在三维空间里，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>，只要 $\omega \cdot r_i \neq 0$，圆心就<strong>不在原点 $O$</strong>——因此 $\omega \times (\omega \times r_i)$ 指向转轴而非原点，与径向向量 $r_i$ 并不共线，从而 $r_i \times (\dot{J}_i v) \neq 0$。这正是下一节三维刚体出现独特旋转耦合的根源！
     </p>
 
     <div class="demo-card">
@@ -245,9 +251,11 @@
   <!-- SECTION 4 -->
   <section class="chapter" id="s4">
     <div class="chapter-num">Detail 04</div>
-    <h2>把主教程的抽象投影方程直接乘开：惯量矩阵与三维翻转项从哪来？</h2>
+    <h2>代入牛顿第二定律并展开：惯量矩阵与三维翻转项从哪来？</h2>
     <p>
-      把 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i v = \omega\times(\omega\times r_i)$ 代入主教程的统一投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$（取参考点 $p$ 在质心，使 $\sum m_i r_i = 0$）：
+      现在把上一节算出的 $\ddot{x}_i = J_i \dot{v} + \dot{J}_i v$ 正式代入牛顿第二定律 $m_i \ddot{x}_i = f_i + f_i^{\text{内}}$。
+      因为维持刚体不变形的内部约束力 $f_i^{\text{内}}$ 成对沿两点连线反向作用，与任何合法刚体速度方向正交（满足 $\sum J_i^T f_i^{\text{内}} = 0$），两边左乘 $J_i^T$ 并对全部物质点求和即可彻底消去未知内力，回到主教程的统一投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$。
+      下面把 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i v = \omega\times(\omega\times r_i)$ 直接乘开（取参考点 $p$ 在质心，使 $\sum m_i r_i = 0$）：
     </p>
     <div class="table-wrap">
       <table>
