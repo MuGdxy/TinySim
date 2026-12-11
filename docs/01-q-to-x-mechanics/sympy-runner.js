@@ -1,8 +1,9 @@
 /* ==========================================================================
    TinySim — Lazy-Loaded In-Browser SymPy Runner (via Pyodide)
-   Zero network cost on page load: Pyodide + SymPy are only fetched on demand
-   when the reader clicks "在浏览器运行 SymPy". Offline / initial view always
-   displays the pre-verified SymPy LaTeX output rendered by local KaTeX.
+   - Collapsed by default so the tutorial stays clean & abstraction-first.
+   - Zero-dependency offline Python syntax highlighting over editable code.
+   - Zero network cost on page load: Pyodide + SymPy are only fetched on
+     demand when the reader clicks "在浏览器运行 SymPy".
    ========================================================================== */
 (function () {
   const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
@@ -11,13 +12,71 @@
   let pyodidePromise = null;
   let sympyVersion = '';
 
+  /* ---------- Zero-dependency Python syntax highlighter ---------- */
+  const PY_KEYWORDS = new Set([
+    'import', 'from', 'as', 'def', 'return', 'for', 'in', 'if', 'elif', 'else',
+    'while', 'try', 'except', 'finally', 'with', 'lambda', 'pass', 'break',
+    'continue', 'and', 'or', 'not', 'is', 'True', 'False', 'None', 'assert', 'class',
+  ]);
+
+  const PY_BUILTINS = new Set([
+    'sp', 'sympy', 'Matrix', 'symbols', 'Symbol', 'simplify', 'jacobian', 'hessian',
+    'subs', 'eye', 'zeros', 'ones', 'Rational', 'vstack', 'hstack', 'cross', 'dot',
+    'sin', 'cos', 'tan', 'diff', 'expand', 'factor', 'latex', 'pretty', 'pprint',
+    'print', 'len', 'range', 'dict', 'list', 'tuple', 'sum', 'abs',
+  ]);
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Single-pass tokenizer so comments/strings never get corrupted by later regexes
+  const TOKEN_RE = /(#[^\n]*)|(\b[rRbBuUfF]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\bdef\s+)([A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/g;
+
+  function highlightPython(code) {
+    let out = '';
+    let last = 0;
+    TOKEN_RE.lastIndex = 0;
+    let m;
+    while ((m = TOKEN_RE.exec(code)) !== null) {
+      if (m.index > last) {
+        out += escHtml(code.slice(last, m.index));
+      }
+      if (m[1]) {
+        out += `<span class="tok-com">${escHtml(m[1])}</span>`;
+      } else if (m[2]) {
+        out += `<span class="tok-str">${escHtml(m[2])}</span>`;
+      } else if (m[3] && m[4]) {
+        out += `<span class="tok-kw">${escHtml(m[3].trimEnd())}</span> <span class="tok-fn">${escHtml(m[4])}</span>`;
+      } else if (m[5]) {
+        out += `<span class="tok-num">${escHtml(m[5])}</span>`;
+      } else if (m[6]) {
+        const word = m[6];
+        if (PY_KEYWORDS.has(word)) {
+          out += `<span class="tok-kw">${escHtml(word)}</span>`;
+        } else if (PY_BUILTINS.has(word)) {
+          out += `<span class="tok-bi">${escHtml(word)}</span>`;
+        } else {
+          out += escHtml(word);
+        }
+      }
+      last = TOKEN_RE.lastIndex;
+    }
+    if (last < code.length) {
+      out += escHtml(code.slice(last));
+    }
+    // Trailing space ensures the <pre> matches textarea height when ending with \n
+    return out + (code.endsWith('\n') ? ' ' : '\n');
+  }
+
+  /* ---------- Lazy Pyodide loader ---------- */
   function loadScript(src, timeoutMs) {
     return new Promise((resolve, reject) => {
       if (typeof window.loadPyodide === 'function') {
         resolve();
         return;
       }
-      const existing = document.querySelector(`script[data-pyodide="1"]`);
+      const existing = document.querySelector('script[data-pyodide="1"]');
       if (existing) {
         existing.addEventListener('load', () => resolve(), { once: true });
         existing.addEventListener('error', () => reject(new Error('无法连接 Pyodide CDN')), { once: true });
@@ -97,13 +156,49 @@ def _tinysim_exec(code_str):
     el.textContent = tex;
   }
 
-  function autoSizeTextarea(ta) {
-    const lines = ta.value.split('\n').length;
-    ta.rows = Math.max(8, Math.min(34, lines + 1));
+  function setupHighlightedEditor(ta) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sympy-editor-wrap';
+    const pre = document.createElement('pre');
+    pre.className = 'sympy-highlight';
+    pre.setAttribute('aria-hidden', 'true');
+    const codeEl = document.createElement('code');
+    pre.appendChild(codeEl);
+
+    ta.parentNode.insertBefore(wrap, ta);
+    wrap.appendChild(pre);
+    wrap.appendChild(ta);
+
+    function sync() {
+      codeEl.innerHTML = highlightPython(ta.value);
+      pre.scrollLeft = ta.scrollLeft;
+      pre.scrollTop = ta.scrollTop;
+    }
+
+    ta.addEventListener('input', sync);
+    ta.addEventListener('scroll', () => {
+      pre.scrollLeft = ta.scrollLeft;
+      pre.scrollTop = ta.scrollTop;
+    });
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        ta.value = ta.value.slice(0, start) + '    ' + ta.value.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + 4;
+        sync();
+      }
+    });
+
+    sync();
+    return { sync };
   }
 
   function initCard(card) {
+    const header = card.querySelector('.sympy-header');
     const ta = card.querySelector('.sympy-code');
+    const toggleBtn = card.querySelector('.sympy-toggle');
     const runBtn = card.querySelector('.sympy-run');
     const resetBtn = card.querySelector('.sympy-reset');
     const copyBtn = card.querySelector('.sympy-copy');
@@ -113,13 +208,38 @@ def _tinysim_exec(code_str):
 
     const initialCode = ta.value;
     const initialOutHTML = outBox.innerHTML;
-    autoSizeTextarea(ta);
-    ta.addEventListener('input', () => autoSizeTextarea(ta));
+    const editor = setupHighlightedEditor(ta);
+
+    function setCollapsed(isCollapsed) {
+      card.classList.toggle('collapsed', isCollapsed);
+      if (toggleBtn) {
+        toggleBtn.textContent = isCollapsed ? '▸ 展开代码' : '▾ 收起代码';
+        toggleBtn.setAttribute('aria-expanded', String(!isCollapsed));
+      }
+    }
+
+    // Default to collapsed (also present in HTML to avoid flash)
+    setCollapsed(card.classList.contains('collapsed') || true);
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setCollapsed(!card.classList.contains('collapsed'));
+      });
+    }
+
+    if (header) {
+      header.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        setCollapsed(!card.classList.contains('collapsed'));
+      });
+    }
 
     if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
+      resetBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         ta.value = initialCode;
-        autoSizeTextarea(ta);
+        editor.sync();
         outBox.innerHTML = initialOutHTML;
         if (window.renderMathInElement) {
           window.renderMathInElement(outBox, {
@@ -138,12 +258,14 @@ def _tinysim_exec(code_str):
     }
 
     if (copyBtn) {
-      copyBtn.addEventListener('click', async () => {
+      copyBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
         const orig = copyBtn.textContent;
         try {
           await navigator.clipboard.writeText(ta.value);
           copyBtn.textContent = '✓ 已复制';
         } catch (_) {
+          setCollapsed(false);
           ta.select();
           document.execCommand('copy');
           copyBtn.textContent = '✓ 已复制';
@@ -152,7 +274,11 @@ def _tinysim_exec(code_str):
       });
     }
 
-    runBtn.addEventListener('click', async () => {
+    runBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      // Auto-expand so reader sees progress and live KaTeX result
+      setCollapsed(false);
+
       const origLabel = runBtn.textContent;
       runBtn.disabled = true;
       runBtn.textContent = '⏳ 运行中...';

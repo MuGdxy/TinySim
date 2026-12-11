@@ -301,15 +301,17 @@
       </div>
     </div>
 
-    <div class="sympy-card" id="sympy-srb-cont">
+    <div class="sympy-card collapsed" id="sympy-srb-cont">
       <div class="sympy-header">
         <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 1</span> 人只写 2 行 $x(\delta q;\, X)$，机器一键算出 Detail 02–04 全部结果</div>
         <div class="sympy-actions">
-          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
-          <button class="sympy-btn sympy-reset">↺ 重置</button>
-          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+          <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
+          <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
+          <button class="sympy-btn sympy-reset" type="button">↺ 重置</button>
+          <button class="sympy-btn sympy-copy" type="button">📋 复制</button>
         </div>
       </div>
+      <div class="sympy-body">
       <textarea class="sympy-code" spellcheck="false">import sympy as sp
 
 def skew(v):
@@ -349,6 +351,7 @@ for k, v in OUT:
         <div class="sympy-eq-row">$$\dot{J}\dot{q} - \omega\times(\omega\times r) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$I_w = \left[\begin{matrix}m \left(r_{y}^{2} + r_{z}^{2}\right) & - m r_{x} r_{y} & - m r_{x} r_{z}\\- m r_{x} r_{y} & m \left(r_{x}^{2} + r_{z}^{2}\right) & - m r_{y} r_{z}\\- m r_{x} r_{z} & - m r_{y} r_{z} & m \left(r_{x}^{2} + r_{y}^{2}\right)\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$J_{\text{rot}}^T (m\dot{J}\dot{q}) - \omega\times(I_w\omega) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
+      </div>
       </div>
     </div>
   </section>
@@ -391,15 +394,17 @@ for k, v in OUT:
       $$H_{\text{geo}}^{\text{rot}} = \sum_{i=1}^N \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)$$
     </div>
 
-    <div class="sympy-card" id="sympy-srb-hess">
+    <div class="sympy-card collapsed" id="sympy-srb-hess">
       <div class="sympy-header">
         <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 2</span> 一行 <code>sp.hessian</code> 直接吐出精确几何刚度 $H_{\text{geo}}^{\text{rot}}$</div>
         <div class="sympy-actions">
-          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
-          <button class="sympy-btn sympy-reset">↺ 重置</button>
-          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+          <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
+          <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
+          <button class="sympy-btn sympy-reset" type="button">↺ 重置</button>
+          <button class="sympy-btn sympy-copy" type="button">📋 复制</button>
         </div>
       </div>
+      <div class="sympy-body">
       <textarea class="sympy-code" spellcheck="false">import sympy as sp
 
 def skew(v):
@@ -433,6 +438,7 @@ for k, v in OUT:
         <div class="sympy-eq-row">$$\nabla_{\delta\theta} E = \left[\begin{matrix}- g_{y} r_{z} + g_{z} r_{y}\\g_{x} r_{z} - g_{z} r_{x}\\- g_{x} r_{y} + g_{y} r_{x}\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$H_{\text{geo}}^{\text{rot}} = \left[\begin{matrix}- g_{y} r_{y} - g_{z} r_{z} & \frac{g_{x} r_{y}}{2} + \frac{g_{y} r_{x}}{2} & \frac{g_{x} r_{z}}{2} + \frac{g_{z} r_{x}}{2}\\\frac{g_{x} r_{y}}{2} + \frac{g_{y} r_{x}}{2} & - g_{x} r_{x} - g_{z} r_{z} & \frac{g_{y} r_{z}}{2} + \frac{g_{z} r_{y}}{2}\\\frac{g_{x} r_{z}}{2} + \frac{g_{z} r_{x}}{2} & \frac{g_{y} r_{z}}{2} + \frac{g_{z} r_{y}}{2} & - g_{x} r_{x} - g_{y} r_{y}\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$H_{\text{geo}}^{\text{rot}} - \left(\frac{g r^T + r g^T}{2} - (g\cdot r)I_3\right) = \left[\begin{matrix}0 & 0 & 0\\0 & 0 & 0\\0 & 0 & 0\end{matrix}\right]$$</div>
+      </div>
       </div>
     </div>
 

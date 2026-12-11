@@ -540,14 +540,14 @@ tr:last-child td { border-bottom: none; }
   color: var(--ink);
 }
 
-/* Interactive SymPy Auto-Diff Card (lazy-loaded Pyodide) */
+/* Interactive SymPy Auto-Diff Card (lazy-loaded Pyodide, collapsed by default) */
 .sympy-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   overflow: hidden;
-  margin: 22px 0;
-  box-shadow: 0 5px 20px rgba(15, 23, 42, 0.06);
+  margin: 20px 0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
 }
 .sympy-header {
   display: flex;
@@ -558,7 +558,14 @@ tr:last-child td { border-bottom: none; }
   padding: 11px 16px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s;
 }
+.sympy-header:hover { background: #e9edf5; }
+.sympy-card.collapsed .sympy-header { border-bottom-color: transparent; }
+.sympy-card.collapsed .sympy-body { display: none; }
+
 .sympy-title {
   font-size: 13.5px;
   font-weight: 700;
@@ -574,6 +581,7 @@ tr:last-child td { border-bottom: none; }
   color: #fff;
   padding: 2px 8px;
   border-radius: 999px;
+  white-space: nowrap;
 }
 .sympy-actions {
   display: flex;
@@ -603,22 +611,76 @@ button.sympy-btn.sympy-run {
 button.sympy-btn.sympy-run:hover { background: #0f766e; border-color: #0f766e; }
 button.sympy-btn:disabled { opacity: 0.65; cursor: wait; }
 
+/* Syntax-highlighted editable code overlay */
+.sympy-editor-wrap {
+  position: relative;
+  background: #0f172a;
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.sympy-highlight,
+.sympy-code {
+  margin: 0;
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.58;
+  tab-size: 4;
+  white-space: pre;
+  word-wrap: normal;
+  overflow-wrap: normal;
+  box-sizing: border-box;
+  letter-spacing: 0;
+}
+.sympy-highlight {
+  pointer-events: none;
+  color: #e2e8f0;
+  overflow: hidden;
+  min-height: 100%;
+}
+.sympy-highlight code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
 .sympy-code {
   display: block;
   width: 100%;
   border: none;
-  border-bottom: 1px solid var(--border);
+  outline: none;
+  resize: none;
   background: #0f172a;
   color: #e2e8f0;
-  font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.55;
-  padding: 14px 16px;
-  resize: vertical;
-  outline: none;
-  tab-size: 4;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
-.sympy-code:focus { box-shadow: inset 0 0 0 2px rgba(13, 148, 136, 0.45); }
+.sympy-editor-wrap .sympy-code {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: transparent;
+  caret-color: #f8fafc;
+  -webkit-text-fill-color: transparent;
+  overflow: auto;
+}
+.sympy-editor-wrap .sympy-code::selection {
+  background: rgba(56, 189, 248, 0.32);
+  color: transparent;
+}
+.sympy-editor-wrap:focus-within {
+  box-shadow: inset 0 0 0 2px rgba(45, 212, 191, 0.45);
+}
+
+/* Python syntax highlight palette (One Dark / Tokyo Night inspired) */
+.tok-com { color: #64748b; font-style: italic; }
+.tok-str { color: #86efac; }
+.tok-kw  { color: #c084fc; font-weight: 600; }
+.tok-fn  { color: #fde047; }
+.tok-num { color: #fb923c; }
+.tok-bi  { color: #38bdf8; }
+.tok-op  { color: #94a3b8; }
 
 .sympy-status {
   font-size: 12px;

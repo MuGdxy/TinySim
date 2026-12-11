@@ -249,15 +249,17 @@
       </div>
     </div>
 
-    <div class="sympy-card" id="sympy-pr-rev">
+    <div class="sympy-card collapsed" id="sympy-pr-rev">
       <div class="sympy-header">
         <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 3</span> 只写 2 行 $x^{(1)}, x^{(2)}$，一键生成 $J$、$\tau$、耦合 $M(s, \theta)$ 与 $\dot{J}\dot{q}$</div>
         <div class="sympy-actions">
-          <button class="sympy-btn sympy-run">▶ 在浏览器运行 SymPy</button>
-          <button class="sympy-btn sympy-reset">↺ 重置</button>
-          <button class="sympy-btn sympy-copy">📋 复制代码</button>
+          <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
+          <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
+          <button class="sympy-btn sympy-reset" type="button">↺ 重置</button>
+          <button class="sympy-btn sympy-copy" type="button">📋 复制</button>
         </div>
       </div>
+      <div class="sympy-body">
       <textarea class="sympy-code" spellcheck="false">import sympy as sp
 
 s, theta = sp.symbols("s theta", real=True)
@@ -293,6 +295,7 @@ for k, v in OUT:
         <div class="sympy-eq-row">$$\tau = J^T f = \left[\begin{matrix}f_{1x} + f_{2x}\\L \left(f_{2x} \cos{\left(\theta \right)} + f_{2y} \sin{\left(\theta \right)}\right)\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$M(s, \theta) = \left[\begin{matrix}m_{1} + m_{2} & L m_{2} \cos{\left(\theta \right)}\\L m_{2} \cos{\left(\theta \right)} & L^{2} m_{2}\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$\dot{J}^{(2)}\dot{q} = \left[\begin{matrix}- L \dot{\theta}^{2} \sin{\left(\theta \right)}\\L \dot{\theta}^{2} \cos{\left(\theta \right)}\\0\end{matrix}\right]$$</div>
+      </div>
       </div>
     </div>
 
