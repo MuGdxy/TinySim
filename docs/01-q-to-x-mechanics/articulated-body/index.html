@@ -541,8 +541,20 @@
       M_{jc} &= \int_{\Omega_{\text{sub}(c)}} J_j^T J_c\, dm(X)
       \end{aligned}$$
       <div class="math-note">
-        <strong>为什么用积分形式？</strong>对于任意刚性连杆 $\Omega_{0, k}$，只需在初始化时通过离散曲面积分或体积分（如三角网格散度定理）一次性算出该连杆的总质量 $m_k = \int_{\Omega_{0, k}} dm(X)$、质心一阶矩 $\int_{\Omega_{0, k}} X\, dm(X)$ 与二阶矩（转动惯量）即可，运行期无需对连杆内部逐点求和。同时，父节点 $M_{jj}$ 叠加自身连杆与子子树 $\Omega_{\text{sub}(c)}$，父子耦合 $M_{jc}$ 只在交集 $\Omega_{\text{sub}(c)}$ 上积分（兄弟子树交集为空，耦合为 $0$）。
+        父节点 $M_{jj}$ 叠加自身连杆与子子树 $\Omega_{\text{sub}(c)}$，父子耦合 $M_{jc}$ 只在交集 $\Omega_{\text{sub}(c)}$ 上积分（兄弟子树交集为空，耦合为 $0$）。
       </div>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">刚性连杆的变量分离：把对 $X$ 的积分彻底提到 $J^T J$ 外面预计算</span>
+      对刚性连杆 $k$ 上的任意点 $X \in \Omega_{0, k}$，位置 $x(q;\, X) = p_k(q) + R_k(q)\, X$ 对 $X$ 是仿射的，因此雅可比可分离为仅依赖 $X$ 的 $B_k(X)$ 与不依赖 $X$ 的<strong>连杆级雅可比</strong> $\mathcal{J}_k(q) \in \mathbb{R}^{6\times d}$（把 $\dot{q}$ 映射为连杆 $k$ 的 6 维刚体速度 $[\dot{p}_k^T,\; \omega_k^T]^T$）：
+      $$J(q;\, X) = B_k(X)\,\mathcal{J}_k(q), \qquad B_k(X) = \begin{bmatrix} I_3 & -[R_k X]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}$$
+      由于 $\mathcal{J}_k(q)$ 与 $X$ 无关，它可直接提到积分号外面（选连杆质心为局部原点，即 $\int_{\Omega_{0,k}} X\,dm(X) = 0$）：
+      $$\int_{\Omega_{0, k}} J(q;\, X)^T J(q;\, X)\, dm(X) = \mathcal{J}_k(q)^T \underbrace{\left(\int_{\Omega_{0, k}} B_k(X)^T B_k(X)\, dm(X)\right)}_{\mathcal{I}_k = \operatorname{diag}(m_k I_3,\; R_k I_{0,k} R_k^T)} \mathcal{J}_k(q)$$
+      于是运行期的质量矩阵、外力拉回与离散惯性能量全部只需按 $K$ 根连杆求和，无需再对连杆内部逐点积分（其中 $m_k, X_{c,k}, I_{0,k}$ 与二阶矩 $\Sigma_{0,k} = \int_{\Omega_{0,k}} X X^T dm(X)$ 在加载网格时通过离散曲面/体积分一次性预计算）：
+      $$M(q) = \sum_{k=1}^{K} \mathcal{J}_k(q)^T\,\mathcal{I}_k\,\mathcal{J}_k(q), \qquad
+      \int_{\Omega_{0, k}} J^T g_x\, dm(X) = \mathcal{J}_k(q)^T \begin{bmatrix} F_k \\ \tau_k \end{bmatrix}$$
+      $$\int_{\Omega_{0, k}} \big\|(p_k + R_k X) - (\tilde{p}_k + \tilde{R}_k X)\big\|^2 dm(X) = m_k\|p_k - \tilde{p}_k\|^2 + \operatorname{tr}\!\Big((R_k - \tilde{R}_k)\,\Sigma_{0, k}\,(R_k - \tilde{R}_k)^T\Big)$$
     </div>
     <p>
       将图示 3（父节点 $j=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推——连杆 1 与连杆 2 的积分统计量分别为总质量 $m_1 = \int_{\Omega_{0,1}} dm(X)$、$m_2 = \int_{\Omega_{0,2}} dm(X)$、连杆 2 质心相对关节 2 锚点向量 $r_c = \frac{1}{m_2}\int_{\Omega_{0,2}} r(X)\, dm(X)$ 与绕轴 $u_2^w$ 的转动惯量 $I_{u_2} = \int_{\Omega_{0,2}} \|u_2^w \times r(X)\|^2 dm(X)$：
