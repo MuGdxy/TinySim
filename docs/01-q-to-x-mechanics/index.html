@@ -20,7 +20,7 @@
       <a href="#ch1">1. 两层抽象</a>
       <a href="#ch2">2. 纯单刚体</a>
       <a href="#ch3">3. 铰链体=复合</a>
-      <a href="#ch4">4. 欧式投影与M(q)</a>
+      <a href="#ch4">4. 欧式投影与耦合</a>
       <a href="#ch5">5. MinCoo vs MaxCoo</a>
       <a href="#ch6">6. 闭环与混合</a>
       <a href="#ch7">7. 大一统全景</a>
@@ -273,7 +273,7 @@
   <!-- CHAPTER 4 -->
   <section class="chapter" id="ch4">
     <div class="chapter-num">Chapter 04</div>
-    <h2>弱化展开细节：把 $J$ 当黑盒，看懂 $M(q) = J^T W J$ 的几何含义</h2>
+    <h2>弱化展开细节：把导数矩阵当黑盒，看懂惯性耦合的几何含义</h2>
     <p>
       不管你的映射 $x = x(q;\, X)$ 内部是单刚体、三连杆还是 30 自由度人形机器人，一旦拿到映射 $x(q;\, X)$ 和它的导数 $J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$，<strong>整个物理层的全部动力学都可以不拆开任何内部叉积，直接写成对 Rest Shape $\Omega_0$ 的积分（离散采样即为求和）</strong>：
     </p>

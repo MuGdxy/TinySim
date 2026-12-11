@@ -16,11 +16,11 @@
   <div class="topbar-inner">
     <a class="back-link" href="../">← 返回主教程</a>
     <div class="nav-links">
-      <a href="#s1">1. x(q)=p+RX</a>
-      <a href="#s2">2. 一阶导 J</a>
-      <a href="#s3">3. 二阶导 J̇v</a>
-      <a href="#s4">4. 矩阵展开与翻转</a>
-      <a href="#s5">5. 离散时间跳过J̇v</a>
+      <a href="#s1">1. 刚体保距映射</a>
+      <a href="#s2">2. 速度与一阶求导</a>
+      <a href="#s3">3. 加速度与二阶求导</a>
+      <a href="#s4">4. 投影方程展开</a>
+      <a href="#s5">5. 离散时间优化</a>
     </div>
   </div>
 </nav>
@@ -32,7 +32,7 @@
     <h1>拆开纯单刚体的黑盒：<br>$x(q;\, X) = p + R X$ 的全部微积分与矩阵细节</h1>
     <p class="hero-lead">
       在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，我们把单个三维刚体封装成了抽象黑盒 $x = x(q;\, X)$（其中 $X \in \Omega_0$ 是 Rest Shape 中互不重叠的物质点唯一标识）。
-      本子页面专门把这层黑盒彻底拆开——只用<strong>基本微积分</strong>与<strong>三维线性代数</strong>，一步步算出它的 $J$、$\dot{J}v$、$M = J^T W J$ 以及 $J^T W(\dot{J}v)$。
+      本子页面专门把这层黑盒彻底拆开——只用<strong>基本微积分</strong>与<strong>三维线性代数</strong>，一步步算出它的速度、加速度与完整三维运动方程。
     </p>
   </header>
 
@@ -101,7 +101,7 @@
   <!-- SECTION 2 -->
   <section class="chapter" id="s2">
     <div class="chapter-num">Detail 02</div>
-    <h2>一阶求导：什么叫“只旋转、不拉变形”的速度？如何自然长出 $\omega \times r$ 与 $J$</h2>
+    <h2>一阶求导：什么叫“只旋转、不拉变形”的速度？</h2>
     <p>
       让位姿随时间变化，直接对 $x(t) = p(t) + R(t) X$ 求导，得到 $\dot{x} = \dot{p} + \dot{R} X$。
       但这里立刻出现一个关键问题：<strong>$R$ 是一个 $3\times 3$ 矩阵（9 个数），它的变化率 $\dot{R}$ 能随便填 9 个数吗？</strong>
@@ -195,7 +195,7 @@
   <!-- SECTION 3 -->
   <section class="chapter" id="s3">
     <div class="chapter-num">Detail 03</div>
-    <h2>二阶求导：为什么 $\dot{J}_i v = \omega \times (\omega \times r_i)$ 会指向转轴而非原点？</h2>
+    <h2>二阶求导：为什么匀速旋转的加速度指向转轴、而不指向原点？</h2>
     <p>
       对 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再用一次乘积法则，并代入 $\dot{r}_i = \omega \times r_i$：
     </p>
@@ -244,7 +244,7 @@
   <!-- SECTION 4 -->
   <section class="chapter" id="s4">
     <div class="chapter-num">Detail 04</div>
-    <h2>把主教程的抽象投影方程直接乘开：惯量张量与 $\omega \times (I_w \omega)$</h2>
+    <h2>把主教程的抽象投影方程直接乘开：惯量矩阵与三维翻转项从哪来？</h2>
     <p>
       把 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i v = \omega\times(\omega\times r_i)$ 代入主教程的统一投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$（取参考点 $p$ 在质心，使 $\sum m_i r_i = 0$）：
     </p>
@@ -291,7 +291,7 @@
   <!-- SECTION 5 -->
   <section class="chapter" id="s5" style="margin-bottom:24px;">
     <div class="chapter-num">Detail 05</div>
-    <h2>离散时间彩蛋：用 BDF2 优化 $q^{n+1}$，连 $\dot{J}_i v$ 都不用算也能跑出翻转！</h2>
+    <h2>离散时间彩蛋：直接在位置层优化，连二阶导弯曲项都不用算！</h2>
     <p>
       如果在离散时间步长 $h$ 下直接最小化欧式距离 $\min_q \frac{1}{2\tilde{h}^2}\sum m_i\|x_i(q) - \tilde{x}_i\|^2$（BDF2：$\tilde{h}=\frac{2}{3}h$），求解器全程只需 $x_i(q)$ 与 $J_i(q)$，<strong>从未写过一行 $\omega\times(I_w\omega)$</strong>，照样精确跑出零外力太空 T 型手柄翻转！
     </p>

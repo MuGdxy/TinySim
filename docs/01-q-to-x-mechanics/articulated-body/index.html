@@ -19,7 +19,7 @@
       <a href="#a1">1. 四种基本副</a>
       <a href="#a2">2. 串联复杂关节</a>
       <a href="#a-pr">3. 剖析:移动+转动</a>
-      <a href="#a3">4. 树状复合与J(q)</a>
+      <a href="#a3">4. 任意树状结构</a>
       <a href="#a4">5. 搭出复杂机器人</a>
       <a href="#a5">6. 浮基+转动实测</a>
     </div>
@@ -285,7 +285,7 @@
   <!-- SECTION 4: GENERAL TREE FORWARD KINEMATICS & JACOBIAN -->
   <section class="chapter" id="a3">
     <div class="chapter-num">Detail 04</div>
-    <h2>推广到任意树状机器人：映射 $x(q)$ 与雅可比 $J(q)$ 的 4 行通用法则</h2>
+    <h2>推广到任意树状机器人：正运动学与一阶导数的 4 行通用法则</h2>
     <p>
       把基本副不止做串联，还允许在同一个父连杆上<strong>分叉挂多个子连杆</strong>（比如躯干同时挂出左臂、右臂和四条腿），就得到了<strong>任意树状铰链体</strong>。
       整台机器人的 <strong>Rest Shape</strong> 是各连杆互不重叠区域的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$：给定物质点唯一标识 $X \in \Omega_0$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是正运动学映射永远只有一行递推：
