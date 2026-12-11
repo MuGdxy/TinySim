@@ -498,20 +498,38 @@
       </div>
     </div>
 
-    <h3>第三步：单层动力学拉回（$\text{sub}(j) \to j$）与质量矩阵递推</h3>
+    <h3>第三步：从标量极小化到单层拉回（$\text{sub}(j) \to j$）</h3>
     <p>
-      设关节 $j$ 有唯一子节点 $c$（多个子节点只需对各子节点求和），记 $\text{sub}(j)$ 为关节 $j$ 的下游子树，质点 $i$ 的质量为 $m_i$，则 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$。从下游子树传到关节 $j$ 的单层拉回为：
+      拿到前向嵌套映射 $x_i(q)$ 之后，按欧式距离最短原则求解动力学，本质上是求一个标量目标函数 $E\big(x(q)\big)$ 的极小值（例如离散时间下的 $E(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2 + U(x(q))$），这需要令它对每个关节自由度 $q_j$ 的偏导数为 $0$。
+    </p>
+    <p>
+      记每个质点在欧式空间的梯度为 $g_{x, i} \equiv \frac{\partial E}{\partial x_i} \in \mathbb{R}^3$。对复合函数 $E\big(x(q)\big)$ 直接应用多元链式法则，并注意到只有下游子树 $\text{sub}(j)$ 中的质点受 $q_j$ 影响（其余质点满足 $\frac{\partial x_i}{\partial q_j} = 0$）：
+    </p>
+    <div class="math-card highlight">
+      $$\frac{\partial E}{\partial q_j} = \sum_{i \in \Omega_0} \left(\frac{\partial x_i}{\partial q_j}\right)^T \frac{\partial E}{\partial x_i} = \sum_{i \in \text{sub}(j)} J_{i, j}^T\, g_{x, i}$$
+      <div class="math-note">
+        转置乘法 $J^T g_x$ 即所谓<strong>拉回（Pullback）</strong>——它就是对标量目标 $E(x(q))$ 求梯度时的多元链式法则。
+      </div>
+    </div>
+    <p>
+      设关节 $j$ 有唯一子节点 $c$（多个子节点只需对各子节点求和），则 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$。为了避免对每个父关节重复遍历整棵子树（$O(N^2)$），沿单层嵌套 $x = \phi_j(q_j;\, z)$、$z = R_{jc}\, y + t_{jc}$ 从叶到根反向传一层，即可 $O(N)$ 一次算完全部梯度：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
-      \tau_j &= \sum_{i \in \text{link}(j)} J_{i, j}^T\, f_i \;+\; \sum_{i \in \text{sub}(c)} J_{i, j}^T\, f_i \\[8pt]
-      M_{jj} &= \sum_{i \in \text{link}(j)} m_i\, J_{i, j}^T J_{i, j} \;+\; \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, j} \\[8pt]
+      g_z &= \left(\frac{\partial \phi_j}{\partial z}\right)^T g_x, \qquad g_y = R_{jc}^T\, g_z \\[8pt]
+      \frac{\partial E}{\partial q_j} &= \sum_{i \in \text{link}(j)} J_{i, j}^T\, g_{x, i} \;+\; \sum_{i \in \text{sub}(c)} J_{i, j}^T\, g_{x, i}
+      \end{aligned}$$
+    </div>
+    <p>
+      上述单层分解立刻给出外力拉回与质量矩阵（记质点 $i$ 的质量为 $m_i$）：当 $g_{x, i} = -f_i$ 时即得广义力 $\tau_j = \sum_{i\in\text{sub}(j)} J_{i, j}^T f_i$；对惯性项再求一次导（对应 $H_{\text{GN}} = \frac{1}{\tilde{h}^2} M$）按同样的 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$ 拆开，得单层质量矩阵递推：
+    </p>
+    <div class="math-card">
+      $$\begin{aligned}
+      M_{jj} &= \sum_{i \in \text{link}(j)} m_i\, J_{i, j}^T J_{i, j} \;+\; \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, j} \\[6pt]
       M_{jc} &= \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, c}
       \end{aligned}$$
       <div class="math-note">
-        ① <strong>单层力传递</strong>：子子树 $\text{sub}(c)$ 的外力经 $J_{i, j}^T$ 累加进父关节 $\tau_j$；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，因此父连杆受力不进入 $\tau_c$。<br>
-        ② <strong>单层惯性累加与耦合</strong>：对角块 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）。<br>
-        ③ <strong>跨层反向伴随</strong>：沿嵌套 $x = \phi_j(q_j;\, z)$、$z = R_{jc}\,y + t_{jc}$ 回传一层时，残差依次经 $(\frac{\partial \phi_j}{\partial z})^T$ 与 $R_{jc}^T$ 传回子节点 $c$，即 $g_y = R_{jc}^T (\frac{\partial \phi_j}{\partial z})^T g_x$。
+        父节点对角惯量 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，故父连杆受力不进入 $\frac{\partial E}{\partial q_c}$。
       </div>
     </div>
     <p>
