@@ -33,11 +33,9 @@
 
   <header class="hero">
     <span class="eyebrow">主教程第 2 章 · 配套细节子页面</span>
-    <h1>拆开纯单刚体的黑盒：<br>人只定义编码 $q$ 与映射 $x(q;\, X)$，求导全部交给机器</h1>
+    <h1>单刚体的自由度编码 $q$ 与映射 $x(q;\, X)$</h1>
     <p class="hero-lead">
-      在<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>的第一性视角下，这一页<strong>彻底跳过所有手工代数推导</strong>。
-      每一节只回答三个属于人的核心问题：<strong>① 我的目标是什么？ ② 现在缺少什么？ ③ 所以我决定怎么设计？</strong>
-      一旦编码规则与前向映射写清，所有一阶/二阶求导与矩阵展开直接交给机器（页面内置可在浏览器运行的 SymPy 验证台），我们只看结果与几何直觉。
+      本页拆解<a href="../#ch2" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程第 2 章</a>的单刚体黑盒：从刚体唯一的保距约束出发，确定无奇点编码 $q = (p, R)$ 与局部保距更新，并直接给出连续时间演化方程与离散优化的梯度和 Hessian（各节附有默认折叠的在线 SymPy 验证台）。
     </p>
   </header>
 
@@ -81,10 +79,10 @@
     </div>
 
     <div class="callout blue">
-      <span class="callout-title">交给自动求导之前的最后一行人工定义：局部保距更新（Retraction）</span>
-      因为 $R$ 必须始终留在正交矩阵集合上，不能直接对它的 9 个分量各自求偏导。人只需要再规定一件事——如何在不破坏保距的前提下，用 6 个无冗余小量 $\delta q = [\delta p^T,\; \delta\theta^T]^T \in \mathbb{R}^6$ 微微扰动当前状态（其中 $[\delta\theta]_\times v \equiv \delta\theta \times v$）：
+      <span class="callout-title">局部保距更新（Retraction）</span>
+      因为 $R$ 必须留在正交矩阵集合上，不能直接对它的 9 个分量各自求偏导。用 6 个无冗余局部小量 $\delta q = [\delta p^T,\; \delta\theta^T]^T \in \mathbb{R}^6$ 定义保距微扰（其中 $[\delta\theta]_\times v \equiv \delta\theta \times v$）：
       $$p(\delta p) = p + \delta p, \qquad R(\delta\theta) = \exp([\delta\theta]_\times)\, R \quad\Longrightarrow\quad x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times)\, R X$$
-      <strong>写完这一行，人类对“刚体几何”的全部定义已经结束。</strong>后面的 $J$、$\dot{J}\dot{q}$、$M$、$\omega\times(I_w\omega)$ 乃至离散牛顿 Hessian，全部交给机器对 $x(\delta q;\, X)$ 在 $\delta q = 0$ 处自动求导即可！
+      后面的一阶与二阶导数，全部在 $\delta q = 0$ 处对 $x(\delta q;\, X)$ 求得。
     </div>
 
     <div class="demo-card">
@@ -149,17 +147,17 @@
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">跳过手推 $R^T R=I$ 求导——直接把 Detail 01 的 $x(\delta q;\, X)$ 交给机器对 $\delta q$ 求一次导，拿结果就用。</div>
+        <div class="fp-text">对 Detail 01 的局部保距映射 $x(\delta q;\, X)$ 在 $\delta q = 0$ 处求一阶导，直接得到无冗余 6 维 $\dot{q}$ 与 $J(q;\, X)$。</div>
       </div>
     </div>
 
     <p>
-      把 $x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times) r$（记 $r = R X$）交给自动求导在 $\delta q = 0$ 处求一阶导，直接得到无冗余 6 维速度编码 $\dot{q}$ 与线性映射矩阵 $J(q;\, X)$（见 <a href="#s4" style="color:var(--c-x); font-weight:600; text-decoration:none;">Detail 04 的在线 SymPy 验证台</a>）：
+      记 $r = R X$，对 $x(\delta q;\, X) = p + \delta p + \exp([\delta\theta]_\times) r$ 在 $\delta q = 0$ 处求一阶导，得到 6 维速度编码 $\dot{q}$ 与导数矩阵 $J(q;\, X)$（符号验证见 <a href="#s4" style="color:var(--c-x); font-weight:600; text-decoration:none;">Detail 04 代码台</a>）：
     </p>
     <div class="math-card highlight">
       $$\dot{x} = J(q;\, X)\,\dot{q}, \qquad \dot{q} \equiv \begin{bmatrix} \dot{p} \\ \omega \end{bmatrix} \in \mathbb{R}^6, \qquad J(q;\, X) = \begin{bmatrix} I_3 & -[r]_\times \end{bmatrix} \in \mathbb{R}^{3\times 6}, \qquad J^T = \begin{bmatrix} I_3 \\ [r]_\times \end{bmatrix}$$
       <div class="math-note">
-        <strong>直接使用这个结果：</strong>前推 $J\dot{q} = \dot{p} + \omega\times r$ 给出刚体上每个点的 3D 速度；反向拉回 $J^T f = [f^T,\; (r\times f)^T]^T$ 自动把欧式外力汇总成平移合力与旋转合力矩。
+        <strong>几何含义：</strong>前推 $J\dot{q} = \dot{p} + \omega\times r$ 给出刚体上每个点的 3D 速度；反向拉回 $J^T f = [f^T,\; (r\times f)^T]^T$ 把欧式外力汇总为平移合力与旋转合力矩。
       </div>
     </div>
 
@@ -230,14 +228,14 @@
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">不手算矩阵导数——把 $J$ 交给机器对时间再求一次导，直接拿到 $\dot{J}\dot{q}$ 并看清它的三维几何方向。</div>
+        <div class="fp-text">对 $J(q;\, X)$ 沿运动方向再求一次导，得到 $\dot{J}\dot{q}$ 并看清它的三维几何方向。</div>
       </div>
     </div>
 
     <div class="math-card highlight">
       $$\ddot{x} = J(q;\, X)\,\ddot{q} \;+\; \dot{J}(q, \dot{q};\, X)\,\dot{q}, \qquad \dot{J}\dot{q} = \omega \times (\omega \times r)$$
       <div class="math-note">
-        <strong>只需记住这个几何直觉：</strong>哪怕 $\ddot{q} = 0$，只要姿态在旋转，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>而非原点 $O$（只要 $\omega \cdot r \neq 0$）——因此 <span class="tag-c">$\dot{J}\dot{q}$</span> 指向转轴而非原点，从而 $r \times (\dot{J}\dot{q}) \neq 0$，这就是三维刚体自由旋转翻转的几何来源。
+        <strong>三维几何含义：</strong>哪怕 $\ddot{q} = 0$，只要姿态在旋转，质点绕转轴 $\omega$ 画圆的圆心落在<strong>转轴的垂足处</strong>而非原点 $O$（只要 $\omega \cdot r \neq 0$）——因此 <span class="tag-c">$\dot{J}\dot{q}$</span> 指向转轴而非原点，从而 $r \times (\dot{J}\dot{q}) \neq 0$，这就是三维刚体自由旋转翻转的几何来源。
       </div>
     </div>
 
@@ -278,7 +276,7 @@
   <!-- SECTION 4 -->
   <section class="chapter" id="s4">
     <div class="chapter-num">Detail 04</div>
-    <h2>连续时间动力学结果：直接让 SymPy 把 $J$、$\dot{J}\dot{q}$、$I_w$ 与翻转项全算出来</h2>
+    <h2>连续时间动力学方程：单刚体的 6 维分块形式</h2>
 
     <div class="fp-strip">
       <div class="fp-card">
@@ -287,11 +285,11 @@
       </div>
       <div class="fp-card missing">
         <div class="fp-label">2. 缺少什么</div>
-        <div class="fp-text">上面三个矩阵块在质心参考系（$\sum m_i r_i = 0$）下的具体展开结果。</div>
+        <div class="fp-text">上面三个矩阵块在质心参考系（$\sum m_i r_i = 0$）下的分块展开形式。</div>
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">跳过全部向量三重积手算，直接让机器做矩阵乘法与化简，只读取最终的 6 维分块方程。</div>
+        <div class="fp-text">代入单刚体的 $J$ 与 $\dot{J}\dot{q}$ 并在质心系下求和，得到解耦的平移与旋转方程（符号验算见下方代码台）。</div>
       </div>
     </div>
 
@@ -300,13 +298,13 @@
       \qquad\Longleftrightarrow\qquad
       m\ddot{p} = F_{\text{net}}, \quad I_w \dot{\omega} + \omega \times (I_w \omega) = \tau_{\text{net}}$$
       <div class="math-note">
-        其中 $I_w = \sum m_i(\|r_i\|^2 I_3 - r_i r_i^T) = R I_0 R^T$ 是旋转块上的欧式惯性投影。经典刚体动力学方程不是独立公理——它只是人写下 $x(\delta q;\, X)$ 之后，机器做完自动求导和矩阵乘法吐出的现成结果。
+        其中 $I_w = \sum m_i(\|r_i\|^2 I_3 - r_i r_i^T) = R I_0 R^T$ 是旋转块上的欧式惯性投影。
       </div>
     </div>
 
     <div class="sympy-card collapsed" id="sympy-srb-cont">
       <div class="sympy-header">
-        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 1</span> 人只写 2 行 $x(\delta q;\, X)$，机器一键算出 Detail 02–04 全部结果</div>
+        <div class="sympy-title"><span class="sympy-badge">SymPy 验证 1</span> 由 $x(\delta q;\, X)$ 符号求导验证 $J$、$\dot{J}\dot{q}$、$I_w$ 与 $\omega\times(I_w\omega)$</div>
         <div class="sympy-actions">
           <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
           <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
@@ -362,7 +360,7 @@ for k, v in OUT:
   <!-- SECTION 5 -->
   <section class="chapter" id="s5" style="margin-bottom:24px;">
     <div class="chapter-num">Detail 05</div>
-    <h2>基于优化的离散时间方法：目标函数交给机器求 Hessian，人只需决定如何投影与收敛</h2>
+    <h2>离散时间优化与 Projected Newton：梯度与精确 Hessian</h2>
 
     <div class="fp-strip">
       <div class="fp-card">
@@ -371,27 +369,27 @@ for k, v in OUT:
       </div>
       <div class="fp-card missing">
         <div class="fp-label">2. 缺少什么</div>
-        <div class="fp-text">要让牛顿法 2–3 步二次收敛，不能只用一阶项 $H_{\text{GN}}$，还缺来自 $\frac{\partial J}{\partial q}$ 的几何刚度 $H_{\text{geo}}$——但它可能带入负特征值。</div>
+        <div class="fp-text">要让牛顿法 2–3 步二次收敛，除一阶项 $H_{\text{GN}}$ 外还需来自 $\frac{\partial J}{\partial q}$ 的几何刚度 $H_{\text{geo}}$——但它可能引入负特征值。</div>
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">把 $E(\delta q)$ 交给机器一行 `hessian` 拿到精确 $H_{\text{geo}}$；人专注做架构决策：对 $H$ 做 <strong>SPD 正定投影 + 线搜索</strong>（Projected Newton）。</div>
+        <div class="fp-text">在 $\delta q = 0$ 处对 $E(\delta q)$ 求二阶导得到精确 $H_{\text{geo}}$，并对 $H$ 做 <strong>SPD 正定投影 + 线搜索</strong>（Projected Newton）。</div>
       </div>
     </div>
 
     <p>
-      在离散时间步长 $h$ 下（以 BDF2 为例，$\tilde{h} = \frac{2}{3}h$），欧式距离最短原则直接成为一个关于 $q^{n+1}$ 的无约束优化（记欧式残差梯度 $g_{x,i} \equiv \frac{\partial E}{\partial x_i}$、欧式刚度 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2}$）：
+      在离散时间步长 $h$ 下（以 BDF2 为例，$\tilde{h} = \frac{2}{3}h$），欧式距离最短原则成为关于 $q^{n+1}$ 的无约束优化（记欧式残差梯度 $g_{x,i} \equiv \frac{\partial E}{\partial x_i}$、欧式刚度 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2}$）：
     </p>
     <div class="math-card highlight">
       $$E(q) = \frac{1}{2\tilde{h}^2}\sum_{i=1}^N m_i\big\|x(q;\, X_i) - \tilde{x}_i\big\|^2 + U\big(x(q;\,\cdot)\big)$$
       $$\nabla_q E(q) = \sum_{i=1}^N J_i^T g_{x, i} = 0, \qquad H(q) = \nabla_q^2 E(q) = \underbrace{\sum_{i=1}^N J_i^T K_{x, i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_{i=1}^N \left(\frac{\partial J_i}{\partial q}\right)^T g_{x, i}}_{H_{\text{geo}}}$$
       <div class="math-note">
-        <strong>看清人必须懂的概念分工：</strong>决定物理真解的一阶条件 $\nabla_q E = 0$ 只用到 $J$；而牛顿法的二阶信息 $H(q)$ 天然拆成永远半正定的 Gauss-Newton 项 $H_{\text{GN}}$，加上含 $J$ 之导数的几何刚度 $H_{\text{geo}}$。高速旋转时 $g_{x,i}$ 的法向分量很大，带上 $H_{\text{geo}}$ 才能获得 2–3 步二次收敛。
+        <strong>两项的分工：</strong>决定物理真解的一阶条件 $\nabla_q E = 0$ 只用到 $J$；二阶 Hessian $H(q)$ 拆成永远半正定的 Gauss-Newton 项 $H_{\text{GN}}$，以及含 $J$ 之导数的几何刚度 $H_{\text{geo}}$。高速旋转时 $g_{x,i}$ 的法向分量很大，带上 $H_{\text{geo}}$ 才能获得 2–3 步二次收敛。
       </div>
     </div>
 
     <p>
-      跳过所有二阶泰勒展开与矩阵对称化手推——把局部旋转映射直接喂给机器求 Hessian，单刚体 $6\times 6$ 几何刚度矩阵的唯一非零块（右下角 $3\times 3$ 旋转块）一步直出：
+      在 $\delta\theta = 0$ 处对局部旋转映射求二阶导，单刚体 $6\times 6$ 几何刚度矩阵的唯一非零块（右下角 $3\times 3$ 旋转块）为：
     </p>
     <div class="math-card">
       $$H_{\text{geo}}^{\text{rot}} = \sum_{i=1}^N \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)$$
@@ -399,7 +397,7 @@ for k, v in OUT:
 
     <div class="sympy-card collapsed" id="sympy-srb-hess">
       <div class="sympy-header">
-        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 2</span> 一行 <code>sp.hessian</code> 直接吐出精确几何刚度 $H_{\text{geo}}^{\text{rot}}$</div>
+        <div class="sympy-title"><span class="sympy-badge">SymPy 验证 2</span> 由 <code>sp.hessian</code> 验证单刚体精确几何刚度 $H_{\text{geo}}^{\text{rot}}$</div>
         <div class="sympy-actions">
           <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
           <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
@@ -446,7 +444,7 @@ for k, v in OUT:
     </div>
 
     <div class="callout blue">
-      <span class="callout-title">机器求不出的一步——为什么叫 “Projected” Newton？</span>
+      <span class="callout-title">为什么叫 “Projected” Newton？</span>
       $H_{\text{GN}}$ 永远是半正定的，而 $H_{\text{geo}}$ 在大步长或受压状态下可能破坏 $H = H_{\text{GN}} + H_{\text{geo}}$ 的正定性，让原始牛顿步走向能量升高的方向。
       因此 Projected Newton 对 Hessian 做<strong>正定投影</strong>（把负特征值截断为正，或在非下降方向时回退到 $H_{\text{GN}}$）并配合线搜索，兼得<strong>全局稳定</strong>与<strong>2–3 步二次收敛</strong>——下面交互 4 里的 BDF2 求解器跑的正是这套带 $H_{\text{geo}}^{\text{rot}}$ 的投影牛顿法！
     </div>

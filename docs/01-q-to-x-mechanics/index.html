@@ -168,10 +168,10 @@
 
     <a class="subpage-card" href="single-rigid-body/">
       <div>
-        <span class="subpage-card-tag">选读子页面 · 编码规则与 SymPy 自动求导</span>
-        <div class="subpage-card-title">单刚体如何选择编码 $q$？求导与牛顿 Hessian 怎么全部交给机器？</div>
+        <span class="subpage-card-tag">选读子页面 · 单刚体编码与离散 Hessian</span>
+        <div class="subpage-card-title">单刚体如何选择编码 $q$？一阶导、二阶导与牛顿 Hessian 长什么样？</div>
         <div class="subpage-card-desc">
-          回到第一性（目标 → 缺什么 → 怎么做），<strong>彻底跳过手工代数推导</strong>：从保距约束定义 6 维编码 $q=(p, R)$ 与局部保距更新，把 $J$、$\dot{J}\dot{q}$、$I_w$、$\omega\times(I_w\omega)$ 以及离散 Projected Newton 的精确 $H_{\text{geo}}$ 全部交给内置的在线 SymPy 自动算出来，只看结果与 3D 交互直觉。
+          从保距约束确定 6 维编码 $q=(p, R)$ 与局部保距更新，直接给出 $J$、$\dot{J}\dot{q}$、$I_w$ 与离散 Projected Newton 的精确 $H_{\text{geo}}$，附可在浏览器运行的 SymPy 验证代码与 3D 交互演示。
         </div>
       </div>
       <span class="subpage-card-arrow">进入单刚体子页 →</span>
@@ -260,10 +260,10 @@
 
     <a class="subpage-card" href="articulated-body/">
       <div>
-        <span class="subpage-card-tag">选读子页面 · 4 种基本副与程序化组合（MuJoCo 架构）</span>
+        <span class="subpage-card-tag">选读子页面 · 4 种基本副与树状组合</span>
         <div class="subpage-card-title">如何只用 4 种最基本运动副，组合出任意复杂的铰链机器人？</div>
         <div class="subpage-card-desc">
-          从第一性出发定义<strong>自由副、固定副、转动副、移动副</strong> 4 块原子积木：<strong>SymPy 只一次性解决单个副的局部数学，多副组合直接靠通用程序沿树拼装</strong>（MuJoCo 做法）；并实测移动副+转动副耦合、4 种 3D 机器人与 8 维太空双臂反冲联动。
+          定义<strong>自由副、固定副、转动副、移动副</strong> 4 种原子运动副，通过复合与链式法则拼出任意树状结构，给出完整梯度与分支稀疏 Hessian，并附 4 种 3D 机器人与 8 维太空双臂实时演示。
         </div>
       </div>
       <span class="subpage-card-arrow">进入铰链体细节页 →</span>
