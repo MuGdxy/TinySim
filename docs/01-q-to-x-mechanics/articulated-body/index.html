@@ -248,68 +248,74 @@
       </div>
     </div>
 
-    <h3>第一步：抽象嵌套的组合法则（根 $\to$ 叶前推）</h3>
+    <h3>第一步：用固定副连接两个活动副（根 $\to$ 叶前推）</h3>
     <p>
-      对任意两个上下游嵌套的运动副 $\phi_1(q_1;\, \cdot)$ 与 $\phi_2(q_2;\, \cdot)$，两根连杆的前向映射记为：
+      把关节 2 安装在连杆 1 上，首先必须说明<strong>关节 2 安装在连杆 1 的什么位置与什么朝向</strong>——这正是 0 自由度<strong>固定副</strong> $\phi_{\text{fixed}, 2}$ 的作用：给定相对连杆 1 的固定安装位置 $t_{12} \in \mathbb{R}^3$ 与固定安装朝向 $R_{12} \in SO(3)$，
+    </p>
+    <div class="math-card">
+      $$\phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}, \qquad \frac{\partial \phi_{\text{fixed}, 2}}{\partial y} = R_{12}$$
+    </div>
+    <p>
+      于是，对任意两个上下游活动副 $\phi_1(q_1;\, \cdot)$ 与 $\phi_2(q_2;\, \cdot)$，连杆 1 上的点 $X \in \Omega_{0,1}$ 直接经由 $\phi_1$ 送到世界系；连杆 2 上的点 $X \in \Omega_{0,2}$ 先经由 $\phi_2$ 在关节 2 局部运动，再经由固定副 $\phi_{\text{fixed}, 2}$ 放置到连杆 1 上的安装位 $(R_{12}, t_{12})$，最后经由 $\phi_1$ 随连杆 1 一起运动到世界系：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
       x^{(1)}(q_1;\, X) &= \phi_1(q_1;\, X) \\
-      x^{(2)}(q_1, q_2;\, X) &= \phi_1\big(q_1;\, \phi_2(q_2;\, X)\big)
+      x^{(2)}(q_1, q_2;\, X) &= \phi_1\Big(q_1;\; \phi_{\text{fixed}, 2}\big(\phi_2(q_2;\, X)\big)\Big)
       \end{aligned}$$
     </div>
     <p>
-      记中间输出 $y = \phi_2(q_2;\, X)$，直接对上述嵌套应用复合函数求导法则，立刻得到不依赖任何具体关节形式的通用组装模板：
+      记中间输出 $y = \phi_2(q_2;\, X)$ 与 $z = \phi_{\text{fixed}, 2}(y) = R_{12}\, y + t_{12}$。固定副有 0 个自由度，不向 $J$ 新增列；对上述嵌套直接应用复合函数求导法则，得到通用的两级组装模板：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
-      J^{(1)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1} & 0 \end{bmatrix} \\[8pt]
-      J^{(2)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1} & \dfrac{\partial \phi_1}{\partial y}\,\dfrac{\partial \phi_2}{\partial q_2} \end{bmatrix}
+      J^{(1)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, X) & 0 \end{bmatrix} \\[8pt]
+      J^{(2)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1}(q_1;\, z) & \dfrac{\partial \phi_1}{\partial z}\, R_{12}\,\dfrac{\partial \phi_2}{\partial q_2}(q_2;\, X) \end{bmatrix}
       \end{aligned}$$
       <div class="math-note">
-        <strong>组合性的全部秘密就在这两行：</strong>每个原子副只需提供两个局部导数接口——对自身自由度的导数 $\frac{\partial \phi_k}{\partial q_k}$（产生本关节速度），以及对输入点的导数 $\frac{\partial \phi_k}{\partial y}$（把子连杆的局部位移 $\delta y$ 传过父变换）。程序只需<strong>从根向叶</strong>把各关节的这两个接口按链式法则接起来，即可组装任意多副的 $J^{(k)}$。
+        <strong>组合性的核心结构：</strong>每个活动副只需提供两个局部导数接口——对自身自由度的导数 $\frac{\partial \phi_k}{\partial q_k}$（产生本关节速度）和对输入点的导数 $\frac{\partial \phi_k}{\partial y}$（传递子连杆位移）；中间夹的固定副不增加自由度，只通过 $t_{12}$ 改变上游力臂 $z$、通过 $R_{12}$ 旋转下游导数方向。程序只需<strong>从根向叶</strong>依次接起这些局部接口，即可组装任意多副的 $J^{(k)}$。
       </div>
     </div>
 
     <h3>第二步：填入移动副与转动副的单副接口</h3>
     <p>
-      给定任意单位平移轴 $u_1 \in \mathbb{R}^3$（$\|u_1\|=1$）与任意单位旋转轴 $u_2 \in \mathbb{R}^3$（$\|u_2\|=1$），两个基本副各自的单副导数接口为：
+      给定任意单位轴 $u_1, u_2 \in \mathbb{R}^3$（$\|u_1\|=\|u_2\|=1$），两个基本副各自的单副导数接口为：
     </p>
     <ul>
-      <li><strong>移动副</strong> $\phi_{\text{pris}}(s;\, y) = s\,u_1 + y$：
-        $$\frac{\partial \phi_{\text{pris}}}{\partial s} = u_1, \qquad \frac{\partial \phi_{\text{pris}}}{\partial y} = I_3$$
+      <li><strong>移动副</strong> $\phi_{\text{pris}}(s;\, y) = s\,u + y$：
+        $$\frac{\partial \phi_{\text{pris}}}{\partial s} = u, \qquad \frac{\partial \phi_{\text{pris}}}{\partial y} = I_3$$
       </li>
-      <li><strong>转动副</strong> $\phi_{\text{rev}}(\theta;\, y) = \operatorname{Rot}(u_2, \theta)\,y$（记 $R_2 = \operatorname{Rot}(u_2, \theta)$）：
-        $$\frac{\partial \phi_{\text{rev}}}{\partial \theta} = u_2 \times (R_2\, y), \qquad \frac{\partial \phi_{\text{rev}}}{\partial y} = R_2$$
+      <li><strong>转动副</strong> $\phi_{\text{rev}}(\theta;\, y) = \operatorname{Rot}(u, \theta)\,y$（记 $R = \operatorname{Rot}(u, \theta)$）：
+        $$\frac{\partial \phi_{\text{rev}}}{\partial \theta} = u \times (R\, y), \qquad \frac{\partial \phi_{\text{rev}}}{\partial y} = R$$
       </li>
     </ul>
     <p>
-      把这两个单副接口直接填入第一步的通用模板（记 $r = R_2 X$）：
+      把这两个单副接口直接填入第一步的通用模板（含安装位姿 $(R_{12}, t_{12})$）：
     </p>
     <div class="math-card">
-      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:2px;">① 移动副在上、转动副在下（$\phi_{\text{pris}} \circ \phi_{\text{rev}}$）：</div>
+      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:2px;">① 移动副（轴 $u_1$）$\to$ 固定副 $(R_{12}, t_{12})$ $\to$ 转动副（局部轴 $u_2$）：</div>
       $$J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \qquad
-      J^{(2)} = \begin{bmatrix} u_1 & I_3\,(u_2 \times r) \end{bmatrix} = \begin{bmatrix} u_1 & u_2 \times r \end{bmatrix}$$
-      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin:10px 0 2px;">② 转动副在上、移动副在下（$\phi_{\text{rev}} \circ \phi_{\text{pris}}$）：</div>
-      $$J^{(1)} = \begin{bmatrix} u_2 \times r & 0 \end{bmatrix}, \qquad
-      J^{(2)} = \begin{bmatrix} u_2 \times R_2(X + s\,u_1) & R_2\,u_1 \end{bmatrix}$$
+      J^{(2)} = \begin{bmatrix} u_1 & I_3\,R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_1 & u_2^w \times r \end{bmatrix}$$
+      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin:10px 0 2px;">② 转动副（轴 $u_1$，记 $R_1 = \operatorname{Rot}(u_1, \theta)$）$\to$ 固定副 $(R_{12}, t_{12})$ $\to$ 移动副（局部轴 $u_2$）：</div>
+      $$J^{(1)} = \begin{bmatrix} u_1 \times (R_1 X) & 0 \end{bmatrix}, \qquad
+      J^{(2)} = \begin{bmatrix} u_1 \times (R_1 z) & R_1 R_{12}\,u_2 \end{bmatrix} = \begin{bmatrix} u_1 \times r^{(2)} & u_2^w \end{bmatrix}$$
       <div class="math-note">
-        调换上下游顺序时，模板一行不变：当转动副在上游时，$\frac{\partial \phi_{\text{rev}}}{\partial y} = R_2$ 自动把下游移动轴 $u_1$ 旋成世界轴 $R_2 u_1$（若下游也是转动副，则同样有 $R_2(u_3 \times r_3) = (R_2 u_3)\times(R_2 r_3)$）。
+        情形 ① 中，世界系子转轴 $u_2^w = R_{12} u_2$，相对关节 2 锚点 $o_2 = s\,u_1 + t_{12}$ 的向量 $r = R_{12} r_{\text{local}} = x^{(2)} - o_2$；情形 ② 中，安装偏置 $t_{12}$ 自动计入上游旋转臂 $r^{(2)} = R_1 z = R_1(R_{12}(X + s\,u_2) + t_{12})$，且世界系滑移轴 $u_2^w = R_1 R_{12} u_2$。
       </div>
     </div>
 
     <h3>第三步：动力学拉回（叶 $\to$ 根）与耦合质量矩阵</h3>
     <p>
-      以<strong>移动副在上、转动副在下</strong>为例（$q = [s,\; \theta]^T$）：与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对转轴向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕轴 $u_2$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2 \times r_j\|^2$）：
+      以<strong>情形 ①（移动副 $\to$ 固定副 $\to$ 转动副，$q = [s,\; \theta]^T$）</strong>为例：与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对关节 2 锚点的向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕世界系转轴 $u_2^w$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
-      = \begin{bmatrix} u_1^T\big(\sum f_i^{(1)} + \sum f_j^{(2)}\big) \\[4pt] \sum (u_2 \times r_j)^T f_j^{(2)} \end{bmatrix}$$
+      = \begin{bmatrix} u_1^T\big(\sum f_i^{(1)} + \sum f_j^{(2)}\big) \\[4pt] \sum (u_2^w \times r_j)^T f_j^{(2)} \end{bmatrix}$$
       $$M(s, \theta) = \underbrace{\begin{bmatrix} m_1 & 0 \\ 0 & 0 \end{bmatrix}}_{(J^{(1)})^T W_1 J^{(1)}}
-      \;+\; \underbrace{\begin{bmatrix} m_2 & m_2\,u_1^T(u_2 \times r_c) \\ m_2\,u_1^T(u_2 \times r_c) & I_{u_2} \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}}
-      \;=\; \begin{bmatrix} m_1 + m_2 & m_2\,u_1^T(u_2 \times r_c) \\ m_2\,u_1^T(u_2 \times r_c) & I_{u_2} \end{bmatrix}$$
+      \;+\; \underbrace{\begin{bmatrix} m_2 & m_2\,u_1^T(u_2^w \times r_c) \\ m_2\,u_1^T(u_2^w \times r_c) & I_{u_2} \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}}
+      \;=\; \begin{bmatrix} m_1 + m_2 & m_2\,u_1^T(u_2^w \times r_c) \\ m_2\,u_1^T(u_2^w \times r_c) & I_{u_2} \end{bmatrix}$$
       <div class="math-note">
-        <strong>耦合项的几何含义：</strong>非对角项 $M_{12} = m_2\,u_1^T(u_2 \times r_c) = m_2\,(u_1 \times u_2)\cdot r_c$ 是三向量构成的标量三重积——若 $u_1 \parallel u_2$（圆柱副），$u_1\times u_2 = 0$，滑动与转动彻底解耦；当 $u_1, u_2, r_c$ 线性无关时，推滑块会甩起摆臂。取 $u_1 = e_x,\; u_2 = e_z$ 且摆臂质心局部偏置为 $[0, -L, 0]^T$（对应下方 3D 交互），即得 $M_{12} = m_2 L\cos\theta$、$I_{u_2} = m_2 L^2$。
+        <strong>耦合项的几何含义：</strong>非对角项 $M_{12} = m_2\,u_1^T(u_2^w \times r_c) = m_2\,(u_1 \times u_2^w)\cdot r_c$ 是三向量构成的标量三重积——若 $u_1 \parallel u_2^w$（圆柱副），$u_1\times u_2^w = 0$，滑动与转动彻底解耦；当 $u_1, u_2^w, r_c$ 线性无关时，推滑块会甩起摆臂。取 $R_{12} = I_3,\; t_{12} = 0,\; u_1 = e_x,\; u_2 = e_z$ 且摆臂质心局部偏置为 $[0, -L, 0]^T$（对应下方 3D 交互），即得 $M_{12} = m_2 L\cos\theta$、$I_{u_2} = m_2 L^2$。
       </div>
     </div>
 
