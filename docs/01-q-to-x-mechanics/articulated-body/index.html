@@ -132,13 +132,13 @@
       但在 $q \mapsto x(q)$ 的抽象里，<strong>你根本不需要为它们单写任何新公式</strong>——把上面的 1 维基本副（转动副、移动副）按顺序做矩阵乘法复合，复杂关节立刻自动长出来：
     </p>
     <div class="math-card highlight">
-      $$T_{\text{复合}}(q_1, q_2, \dots) = T_{\text{基本}, 1}(q_1) \cdot T_{\text{基本}, 2}(q_2) \cdots$$
+      $$T_{\text{comp}}(q_1, q_2, \dots) = T_{\text{prim}, 1}(q_1) \cdot T_{\text{prim}, 2}(q_2) \cdots$$
     </div>
     <ul>
-      <li><strong>圆柱副（Cylindrical，2 维）</strong> $= \text{移动副}(u) \circ \text{转动副}(u)$（沿轴 $u$ 滑动 + 绕同一轴 $u$ 旋转）；</li>
-      <li><strong>平面副（Planar，3 维）</strong> $= \text{移动副}(x) \circ \text{移动副}(y) \circ \text{转动副}(z)$（在平面内任意滑移与转动）；</li>
-      <li><strong>万向节（Universal，2 维）</strong> $= \text{转动副}(x) \circ \text{转动副}(y)$（两个正交转动副零距离串联）；</li>
-      <li><strong>三轴球铰（Spherical，3 维）</strong> $= \text{转动副}(x) \circ \text{转动副}(y) \circ \text{转动副}(z)$（三个正交转动副交于同一点串联；工程上为了彻底消除万向锁，常直接用一个 $SO(3)$ 旋转矩阵/四元数表示，但其局部自由度与三正交转动副完全一致）。</li>
+      <li><strong>圆柱副（Cylindrical，2 维）</strong> $= \operatorname{Pris}(u) \circ \operatorname{Rev}(u)$（沿轴 $u$ 滑动 + 绕同一轴 $u$ 旋转）；</li>
+      <li><strong>平面副（Planar，3 维）</strong> $= \operatorname{Pris}(x) \circ \operatorname{Pris}(y) \circ \operatorname{Rev}(z)$（在平面内任意滑移与转动）；</li>
+      <li><strong>万向节（Universal，2 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y)$（两个正交转动副零距离串联）；</li>
+      <li><strong>三轴球铰（Spherical，3 维）</strong> $= \operatorname{Rev}(x) \circ \operatorname{Rev}(y) \circ \operatorname{Rev}(z)$（三个正交转动副交于同一点串联；工程上为了彻底消除万向锁，常直接用一个 $SO(3)$ 旋转矩阵/四元数表示，但其局部自由度与三正交转动副完全一致）。</li>
     </ul>
     <div class="callout blue">
       <span class="callout-title">“连杆”甚至也不是什么特殊结构：</span>
@@ -291,7 +291,7 @@
       整台机器人的 <strong>Rest Shape</strong> 是各连杆互不重叠区域的并集 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$：给定物质点唯一标识 $X \in \Omega_0$，就唯一确定它所属连杆 $k(X)$ 与局部参考坐标 $X_{\text{local}}$，于是正运动学映射永远只有一行递推：
     </p>
     <div class="math-card highlight">
-      $$T_k(q) = T_{p(k)}(q) \cdot \underbrace{T_{\text{fixed}, k}}_{\text{安装偏置}} \cdot \underbrace{T_{\text{joint}, k}(q_k)}_{\text{4种基本副之一}}, \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
+      $$T_k(q) = T_{p(k)}(q) \cdot \underbrace{T_{\text{fixed}, k}}_{\text{offset}} \cdot \underbrace{T_{\text{joint}, k}(q_k)}_{\text{primitive}}, \qquad x(q;\, X) = T_{k(X)}(q)\, X_{\text{local}}$$
     </div>
     <p>
       最惊艳的地方在于它的一阶导数——<strong>无论这棵树有 3 个还是 100 个关节、有多少分支，任意质点 $x$ 对任意关节 $j$ 的雅可比列块 $J_{x, j} = \frac{\partial x}{\partial q_j}$ 只有一条极简的统一查表规则</strong>（记 $o_j, u_j$ 为关节 $j$ 当前在世界坐标系中的原点与轴向）：
@@ -362,7 +362,7 @@
       下面这台太空机器人完全由 <strong>1 个根自由副（6 维躯干）+ 2 个固定偏置 + 2 个肩部转动副（左臂 1 维 + 右臂 1 维）</strong>组合而成，共 8 维自由度。
     </p>
     <p>
-      点击<strong>“启动双臂电机摆动”</strong>（完全在零重力太空中，没有任何外部推力，只给两个转动副施加内部电机力矩 $\tau_{\text{臂}}$）：你会立刻看到<strong>躯干自动反向旋转与反冲</strong>，同时整台机器人的总质心纹丝不动！你一行关于“航天器姿态反冲”的特殊代码都没写——它纯粹是自由副列与转动副列在 $M(q) = J^T W J$ 里自然耦合的结果。
+      点击<strong>“启动双臂电机摆动”</strong>（完全在零重力太空中，没有任何外部推力，只给两个转动副施加内部电机力矩 $\tau_{\text{arm}}$）：你会立刻看到<strong>躯干自动反向旋转与反冲</strong>，同时整台机器人的总质心纹丝不动！你一行关于“航天器姿态反冲”的特殊代码都没写——它纯粹是自由副列与转动副列在 $M(q) = J^T W J$ 里自然耦合的结果。
     </p>
 
     <div class="demo-card">

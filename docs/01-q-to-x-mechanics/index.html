@@ -80,9 +80,9 @@
     </ul>
 
     <div class="math-card highlight">
-      $$\text{一个力学系统的完整定义} \;=\; \Big(\;\underbrace{\Omega_0,\; dm(X)}_{\text{Rest Shape 与质量索引}},\quad \underbrace{x = x(q;\, X)}_{\text{自由度 }q\text{ 到欧式位置的映射}},\quad \underbrace{c(q) = 0}_{\text{参数还须满足的等式}}\;\Big)$$
+      $$\mathcal{S} \;=\; \Big(\;\underbrace{\Omega_0,\; dm(X)}_{\text{Rest Shape}},\quad \underbrace{x = x(q;\, X)}_{\text{kinematic map}},\quad \underbrace{c(q) = 0}_{\text{constraints}}\;\Big)$$
       <div class="math-note">
-        物理求解器根本不需要知道你在仿真一块积木、一只四足机器人还是一个闭环并联平台。它只通过极小的接口向表示层提问：<strong>给定状态 $q$ 和任意物质点标识 $X \in \Omega_0$，它此刻的位置 $x(q;\, X)$ 在哪？微调 $q$ 时它往哪移动（$J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$）？约束 $c(q)$ 是否归零？</strong>
+        一个力学系统的完整定义由这三部分组成（Rest Shape 与质量索引、自由度 $q$ 到欧式位置的映射、附加等式约束）。物理求解器根本不需要知道你在仿真一块积木、一只四足机器人还是一个闭环并联平台。它只通过极小的接口向表示层提问：<strong>给定状态 $q$ 和任意物质点标识 $X \in \Omega_0$，它此刻的位置 $x(q;\, X)$ 在哪？微调 $q$ 时它往哪移动（$J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$）？约束 $c(q)$ 是否归零？</strong>
       </div>
     </div>
 
@@ -129,9 +129,9 @@
       在组装任意复杂的铰链体之前，先看最简单的非平凡例子——<strong>单个三维刚体</strong>。在这个主教程里，我们依然<strong>不拆开它内部的叉积和矩阵展开</strong>，只从抽象接口来认识它：
     </p>
     <div class="math-card highlight">
-      $$\text{自由单刚体：}\quad q = (p, R) \in \mathbb{R}^3 \times SO(3) \;\;(\text{6 维}), \qquad x = x(q;\, X)\;\;(\forall X \in \Omega_0), \qquad c(q) = \varnothing$$
+      $$q = (p, R) \in \mathbb{R}^3 \times SO(3), \qquad x = x(q;\, X)\;\;(\forall X \in \Omega_0), \qquad c(q) = \varnothing$$
       <div class="math-note">
-        • <strong>映射 $x(q;\, X)$</strong> 把 Rest Shape $\Omega_0$ 中的每个物质点 $X$ 作为一个整体放进三维欧式空间，保持任意两点 $X_1, X_2 \in \Omega_0$ 之间的距离绝对不变；<br>
+        • <strong>6 维自由单刚体</strong>的映射 $x(q;\, X)$ 把 Rest Shape $\Omega_0$ 中的每个物质点 $X$ 作为一个整体放进三维欧式空间，保持任意两点 $X_1, X_2 \in \Omega_0$ 之间的距离绝对不变；<br>
         • <strong>定点单刚体（例如陀螺）</strong> 甚至不是新模型，只是把平移参数 $p$ 删掉，令 $q = R$（3 维）即可；<br>
         • <strong>黑盒角色</strong>：单刚体既是独立的物理系统，也是后面所有 MinCoo 铰链树与 MaxCoo 多刚体系统的<strong>唯一基本构建单元</strong>。
       </div>
@@ -278,10 +278,10 @@
       不管你的映射 $x = x(q;\, X)$ 内部是单刚体、三连杆还是 30 自由度人形机器人，一旦拿到映射 $x(q;\, X)$ 和它的导数 $J(q;\, X) = \frac{\partial x(q;\, X)}{\partial q}$，<strong>整个物理层的全部动力学都可以不拆开任何内部叉积，直接写成对 Rest Shape $\Omega_0$ 的积分（离散采样即为求和）</strong>：
     </p>
     <div class="math-card highlight">
-      $$\text{连续时间：}\;\underbrace{\left(\int_{\Omega_0} J^T J\,dm(X)\right)}_{M(q)}\ddot{q} + \int_{\Omega_0} J^T(\dot{J}\dot{q})\,dm(X) = \underbrace{\int_{\Omega_0} J^T f(X)\,dm(X)}_{\tau}$$
-      $$\text{离散时间：}\;q^{n+1} = \arg\min_{q}\;\frac{1}{2\tilde{h}^2}\int_{\Omega_0}\big\|x(q;\, X) - \tilde{x}(X)\big\|^2 dm(X) + U\big(x(q;\,\cdot)\big)$$
+      $$\underbrace{\left(\int_{\Omega_0} J^T J\,dm(X)\right)}_{M(q)}\ddot{q} + \int_{\Omega_0} J^T(\dot{J}\dot{q})\,dm(X) = \underbrace{\int_{\Omega_0} J^T f(X)\,dm(X)}_{\tau}$$
+      $$q^{n+1} = \arg\min_{q}\;\frac{1}{2\tilde{h}^2}\int_{\Omega_0}\big\|x(q;\, X) - \tilde{x}(X)\big\|^2 dm(X) + U\big(x(q;\,\cdot)\big)$$
       <div class="math-note">
-        把 $J(q;\, X)$ 当成黑盒算子来看，两个符号的意义瞬间通透，根本不用背任何“组合刚体惯量”公式：
+        上式为<strong>连续时间</strong>形式，下式为<strong>离散时间</strong>欧式距离最小化形式。把 $J(q;\, X)$ 当成黑盒算子来看，两个符号的意义瞬间通透，根本不用背任何“组合刚体惯量”公式：
         <strong>① $M(q) = \int_{\Omega_0} J^T J\,dm(X)$</strong>（离散即 $J^T W J$）的第 $(a,b)$ 个元素就是 $J$ 的第 $a$ 列与第 $b$ 列在 Rest Shape 上按质量加权的点积——它衡量的是<strong>“动参数 $q_a$ 与动参数 $q_b$ 所带动的物质点运动有多重合”</strong>；
         <strong>② $\tau = \int_{\Omega_0} J^T f\,dm(X)$</strong>（离散即 $J^T f$）只是把每个物质点 $X$ 的欧式外力投影到每个参数的方向上。
       </div>
@@ -420,10 +420,13 @@
       于是，现代最先进的物理引擎（如 MuJoCo、Drake、Genesis）殊途同归地采用了<strong>混合范式（Hybrid Coordinates）</strong>：
     </p>
     <div class="math-card highlight">
-      $$\text{现代统一范式} \;=\; \underbrace{\text{树状 MinCoo 映射 } x = \phi(q)}_{\text{把几十个内部树状关节彻底零漂移消掉}} \;+\; \underbrace{c_{\text{loop}}(q) = 0,\;\; d_{\text{contact}}(x(q)) \ge 0}_{\text{只对极少数闭环回路与外部接触加显式约束}}$$
+      $$\mathcal{S}_{\text{hybrid}} \;=\; \Big(\;\underbrace{x = x_{\text{tree}}(q;\, X)}_{\text{MinCoo tree}},\quad \underbrace{c_{\text{loop}}(q) = 0,\;\; d_{\text{contact}}(x) \ge 0}_{\text{loops \& contacts}}\;\Big)$$
+      <div class="math-note">
+        用树状 MinCoo 映射 $x_{\text{tree}}(q;\, X)$ 把几十个内部树状关节彻底零漂移消掉，只对极少数闭环回路与外部接触加显式约束。
+      </div>
     </div>
     <p>
-      在下面的 3D 交互里，左右两只 3D 机械臂各自采用 MinCoo 表示（没有任何内部漂移），我们只需在求解器里多加<strong>唯一一条三维约束</strong> $c_{\text{loop}}(q) = x_{\text{左末端}}(q) - x_{\text{右末端}}(q) = 0$，它们立刻合体成一个严谨的三维闭环并联机构；撤掉这一条约束，它们瞬间变回两只自由摆动的独立机械臂。
+      在下面的 3D 交互里，左右两只 3D 机械臂各自采用 MinCoo 表示（没有任何内部漂移），我们只需在求解器里多加<strong>唯一一条三维约束</strong> $c_{\text{loop}}(q) = x_{\text{tip}, L}(q) - x_{\text{tip}, R}(q) = 0$，它们立刻合体成一个严谨的三维闭环并联机构；撤掉这一条约束，它们瞬间变回两只自由摆动的独立机械臂。
     </p>
 
     <div class="demo-card">

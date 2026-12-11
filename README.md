@@ -6,7 +6,7 @@
 > 我们只用**最基础的微积分与线性代数**，把所有刚体、铰链体、MinCoo/MaxCoo、闭环约束乃至柔体与多物理耦合，统一收束到同一个极简抽象接口：
 
 ```math
-\big(\text{Rest Shape } \Omega_0,\quad x = x(q; X),\quad c(q) = 0\big) \quad+\quad \text{欧式空间里的距离最短原则}
+\mathcal{S} = \big(\Omega_0,\quad x = x(q; X),\quad c(q) = 0\big), \qquad q^{n+1} = \arg\min_{q} \frac{1}{2\tilde{h}^2}\int_{\Omega_0}\|x(q; X) - \tilde{x}(X)\|^2 dm(X) + U(x)
 ```
 
 ---

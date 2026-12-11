@@ -110,7 +110,10 @@
       把“刚体不变形”写成精确的约束方程：任取两个物质点 $X_1, X_2$，记它们的参考差向量 $\Delta X = X_1 - X_2$、当前差向量 $\Delta x(t) = x(t;\,X_1) - x(t;\,X_2) = R(t)\,\Delta X$，刚体不变形就是要求对<strong>所有</strong> $\Delta X$ 都有：
     </p>
     <div class="math-card">
-      $$\text{映射：}\; x = p + R X, \qquad \text{刚体不变形约束：}\; \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
+      $$x(t;\, X) = p(t) + R(t) X, \qquad \|\Delta x(t)\|^2 = \|R(t)\,\Delta X\|^2 = \|\Delta X\|^2 = \text{const}$$
+      <div class="math-note">
+        左侧是位置映射，右侧是刚体不变形约束。
+      </div>
     </div>
     <p>
       现在把映射和约束<strong>联立求导</strong>：
@@ -202,9 +205,9 @@
       现在要回答物理仿真的核心问题：<strong>给刚体施加外力 $f$，下一刻它会怎么加速运动？</strong>
     </p>
     <p>
-      在平直欧式空间里，唯一的物理定律是牛顿第二定律：
-      $$m_i \ddot{x}_i = f_i + f_i^{\text{内}}$$
-      牛顿定律的左边需要每个物质点的<strong>欧式加速度 $\ddot{x}_i$</strong>。因此，为了把外力和刚体的运动参数 $(\ddot{p}, \dot{\omega})$ 联系起来，我们必须把上一节得到的速度 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$）：
+      在平直欧式空间里，刚体中每个物质点微元服从牛顿第二定律：
+      $$m_i \ddot{x}_i = f_i + f_i^{\text{int}}$$
+      其中 $f_i$ 是外力，$f_i^{\text{int}}$ 代表周围刚体介质为维持形状不变施加在该物质点微元上的净内力（连续介质力学中即应力散度 $\nabla \cdot \sigma$ 的离散表达）。牛顿定律的左边需要每个物质点的<strong>欧式加速度 $\ddot{x}_i$</strong>。因此，为了把外力和刚体的运动参数 $(\ddot{p}, \dot{\omega})$ 联系起来，我们必须把上一节得到的速度 $\dot{x}_i = \dot{p} + \omega \times r_i$ 再对时间求一次导（乘积法则，并代入 $\dot{r}_i = \omega \times r_i$）：
     </p>
     <div class="math-card highlight">
       $$\ddot{x}_i = \frac{d}{dt}\big(\dot{p} + \omega \times r_i\big) = \underbrace{\big(\ddot{p} + \dot{\omega} \times r_i\big)}_{J_i \dot{v}} \;+\; \underbrace{\omega \times (\omega \times r_i)}_{\dot{J}_i v}$$
@@ -253,8 +256,8 @@
     <div class="chapter-num">Detail 04</div>
     <h2>代入牛顿第二定律并展开：惯量矩阵与三维翻转项从哪来？</h2>
     <p>
-      现在把上一节算出的 $\ddot{x}_i = J_i \dot{v} + \dot{J}_i v$ 正式代入牛顿第二定律 $m_i \ddot{x}_i = f_i + f_i^{\text{内}}$。
-      因为维持刚体不变形的内部约束力 $f_i^{\text{内}}$ 成对沿两点连线反向作用，与任何合法刚体速度方向正交（满足 $\sum J_i^T f_i^{\text{内}} = 0$），两边左乘 $J_i^T$ 并对全部物质点求和即可彻底消去未知内力，回到主教程的统一投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$。
+      现在把上一节算出的 $\ddot{x}_i = J_i \dot{v} + \dot{J}_i v$ 正式代入牛顿第二定律 $m_i \ddot{x}_i = f_i + f_i^{\text{int}}$。
+      因为维持刚体不变形的内部约束力 $f_i^{\text{int}}$ 在任何合法刚体速度方向上净功率为零（满足 $\sum J_i^T f_i^{\text{int}} = 0$），两边左乘 $J_i^T$ 并对全部物质点求和即可彻底消去未知内力，回到主教程的统一投影方程 $(J^T W J)\dot{v} + J^T W(\dot{J}v) = J^T f$。
       下面把 $J_i = [I_3,\; -[r_i]_\times]$ 与 $\dot{J}_i v = \omega\times(\omega\times r_i)$ 直接乘开（取参考点 $p$ 在质心，使 $\sum m_i r_i = 0$）：
     </p>
     <div class="table-wrap">
@@ -276,7 +279,7 @@
           <tr>
             <td><strong>$J^T f$</strong></td>
             <td>$\sum \begin{bmatrix} f_i \\ r_i \times f_i \end{bmatrix}$</td>
-            <td>$\begin{bmatrix} F_{\text{合}} \\ \tau_{\text{合}} \end{bmatrix}$</td>
+            <td>$\begin{bmatrix} F_{\text{net}} \\ \tau_{\text{net}} \end{bmatrix}$（合力与合力矩）</td>
           </tr>
         </tbody>
       </table>
