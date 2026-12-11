@@ -521,7 +521,20 @@
       \end{aligned}$$
     </div>
     <p>
-      上述单层分解立刻给出外力拉回与质量矩阵（记质点 $i$ 的质量为 $m_i$）：当 $g_{x, i} = -f_i$ 时即得广义力 $\tau_j = \sum_{i\in\text{sub}(j)} J_{i, j}^T f_i$；对惯性项再求一次导（对应 $H_{\text{GN}} = \frac{1}{\tilde{h}^2} M$）按同样的 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$ 拆开，得单层质量矩阵递推：
+      上述梯度直接给出外力拉回与质量矩阵（记质点 $i$ 的质量为 $m_i$）：
+    </p>
+    <ul>
+      <li><strong>外力拉回</strong>：当势能为外力功 $U = -\sum_i f_i^T x_i$ 时，$g_{x, i} = -f_i$，于是广义力为 $\tau_j = \sum_{i\in\text{sub}(j)} J_{i, j}^T f_i$。</li>
+      <li><strong>质量矩阵 $M$</strong>：只看惯性项 $E_{\text{inert}}(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2$，其欧式梯度为 $g_{x, i} = \frac{m_i}{\tilde{h}^2}(x_i - \tilde{x}_i)$。对一阶导 $\frac{\partial E_{\text{inert}}}{\partial q_j} = \frac{1}{\tilde{h}^2}\sum_{i\in\text{sub}(j)} m_i\, J_{i, j}^T (x_i - \tilde{x}_i)$ 再关于 $q_k$ 求一次偏导（乘积法则，且 $\frac{\partial x_i}{\partial q_k} = J_{i, k}$ 只在 $i \in \text{sub}(k)$ 上非零）：
+      </li>
+    </ul>
+    <div class="math-card">
+      $$\frac{\partial^2 E_{\text{inert}}}{\partial q_j \partial q_k}
+      = \frac{1}{\tilde{h}^2}\underbrace{\sum_{i \in \text{sub}(j) \cap \text{sub}(k)} m_i\, J_{i, j}^T J_{i, k}}_{M_{jk}}
+      \;+\; \underbrace{\sum_{i \in \text{sub}(j) \cap \text{sub}(k)} \left(\frac{\partial J_{i, j}}{\partial q_k}\right)^T g_{x, i}}_{(H_{\text{geo}})_{jk}}$$
+    </div>
+    <p>
+      其中第一项系数 $M_{jk} = \sum_{i \in \text{sub}(j)\cap\text{sub}(k)} m_i\, J_{i, j}^T J_{i, k}$ 就是质量矩阵元素（第二项几何刚度 $H_{\text{geo}}$ 见 Detail 07）。分别取 $k = j$（$\text{sub}(j)\cap\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$）与 $k = c$（$\text{sub}(j)\cap\text{sub}(c) = \text{sub}(c)$），立刻得到单层质量矩阵递推：
     </p>
     <div class="math-card">
       $$\begin{aligned}
@@ -529,7 +542,7 @@
       M_{jc} &= \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, c}
       \end{aligned}$$
       <div class="math-note">
-        父节点对角惯量 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，故父连杆受力不进入 $\frac{\partial E}{\partial q_c}$。
+        父节点对角惯量 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对交集 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，故父连杆受力不进入 $\frac{\partial E}{\partial q_c}$。
       </div>
     </div>
     <p>
