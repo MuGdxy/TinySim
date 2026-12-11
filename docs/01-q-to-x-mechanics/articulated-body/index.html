@@ -498,35 +498,31 @@
       </div>
     </div>
 
-    <h3>第三步：动力学拉回（叶 $\to$ 根）与耦合质量矩阵</h3>
+    <h3>第三步：单层动力学拉回（$\text{sub}(c) \to p$）与质量矩阵递推</h3>
     <p>
-      记两级通用模板为 $J^{(1)} = \begin{bmatrix} J_{1,1} & 0 \end{bmatrix}$、$J^{(2)} = \begin{bmatrix} J_{2,1} & J_{2,2} \end{bmatrix}$，其中
-      $J_{1,1} = \frac{\partial \phi_1}{\partial q_1}(q_1;\, X)$、$J_{2,1} = \frac{\partial \phi_1}{\partial q_1}(q_1;\, z)$、$J_{2,2} = \frac{\partial \phi_1}{\partial z}\, R_{12}\,\frac{\partial \phi_2}{\partial q_2}(q_2;\, X)$。
-      将两根连杆上的欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项 $W_1, W_2$ 沿转置 $(J^{(k)})^T$ <strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 对偶），得到通用广义力与质量矩阵：
+      记 $\text{sub}(j)$ 为以关节 $j$ 为根的下游整棵子树，对任意父节点 $p$ 与其子节点 $c$，物质点集合满足单层分解：
+      $$\text{sub}(p) = \text{link}(p) \;\sqcup\; \bigsqcup_{c \in \text{child}(p)} \text{sub}(c)$$
+      动力学拉回只需定义<strong>单层传递规则</strong>（从各子子树 $\text{sub}(c)$ 跨过一层汇总到父节点 $p$）：
     </p>
     <div class="math-card highlight">
-      $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
-      = \begin{bmatrix}
-      J_{1,1}^T f^{(1)} + J_{2,1}^T f^{(2)} \\[8pt]
-      \left(\dfrac{\partial \phi_2}{\partial q_2}\right)^T R_{12}^T \left(\dfrac{\partial \phi_1}{\partial z}\right)^T f^{(2)}
-      \end{bmatrix}$$
-      $$M(q) = (J^{(1)})^T W_1 J^{(1)} + (J^{(2)})^T W_2 J^{(2)}
-      = \begin{bmatrix}
-      J_{1,1}^T W_1 J_{1,1} + J_{2,1}^T W_2 J_{2,1} & J_{2,1}^T W_2 J_{2,2} \\[6pt]
-      J_{2,2}^T W_2 J_{2,1} & J_{2,2}^T W_2 J_{2,2}
-      \end{bmatrix}$$
+      $$\begin{aligned}
+      \tau_p &= \sum_{i \in \text{link}(p)} J_{i, p}^T\, f_i \;+\; \sum_{c \in \text{child}(p)} \sum_{i \in \text{sub}(c)} J_{i, p}^T\, f_i \\[8pt]
+      M_{pp} &= \sum_{i \in \text{link}(p)} J_{i, p}^T\, W_i\, J_{i, p} \;+\; \sum_{c \in \text{child}(p)} \sum_{i \in \text{sub}(c)} J_{i, p}^T\, W_i\, J_{i, p} \\[8pt]
+      M_{pc} &= \sum_{i \in \text{sub}(c)} J_{i, p}^T\, W_i\, J_{i, c}
+      \end{aligned}$$
       <div class="math-note">
-        ① <strong>外力拉回（叶 $\to$ 根）</strong>：叶连杆受力 $f^{(2)}$ 依次经 $(\frac{\partial \phi_1}{\partial z})^T$、$R_{12}^T$、$(\frac{\partial \phi_2}{\partial q_2})^T$ 传回关节 2 投影到 $q_2$；同时经 $J_{2,1}^T$ 累加到父关节 $q_1$，而 $f^{(1)}$ 因 $J^{(1)}$ 第二列为 $0$ 不影响叶关节。<br>
-        ② <strong>动态耦合来源</strong>：非对角块 $M_{12} = J_{2,1}^T W_2 J_{2,2}$ 对任意两级嵌套成立——连杆 2 同时受 $q_1$ 与 $q_2$ 带动时，两自由度通过 $M_{12}$ 耦合。
+        ① <strong>单层力传递（叶 $\to$ 根）</strong>：子节点 $c$ 的子树外力经 $J_{i, p}^T$ 向上累加进父节点 $\tau_p$；而父连杆 $\text{link}(p) \not\subset \text{sub}(c)$，因此父连杆受力不会进入 $\tau_c$。<br>
+        ② <strong>单层惯性累加与耦合</strong>：父节点对角惯量 $M_{pp}$ 叠加自身与所有子子树 $\text{sub}(c)$；父子非对角耦合 $M_{pc}$ 只对下游子树 $\text{sub}(c)$ 求和（兄弟子树 $\text{sub}(c_1) \cap \text{sub}(c_2) = \varnothing$，故兄弟耦合恒为 $0$）。<br>
+        ③ <strong>跨层反向伴随</strong>：沿嵌套 $x = \phi_p(q_p;\, R_{pc}\,y + t_{pc})$ 往回传一层时，残差依次经 $(\frac{\partial \phi_p}{\partial z})^T$ 与 $R_{pc}^T$ 传回子节点 $c$，即 $g_y = R_{pc}^T (\frac{\partial \phi_p}{\partial z})^T g_x$。
       </div>
     </div>
     <p>
-      <strong>代入具体单副接口</strong>：以图示 3（移动副 $\to$ 固定副 $\to$ 转动副，$J_{1,1} = J_{2,1} = u_1$、$J_{2,2} = u_2^w \times r$）为例，直接代入上述通用模板（记连杆 2 总质量 $m_2$、质心相对关节 2 锚点的向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕轴 $u_2^w$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
+      将图示 3（父节点 $p=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推（$\text{sub}(2)$ 即连杆 2，质量 $m_2$、质心相对关节 2 锚点向量 $r_c$、绕轴 $u_2^w$ 转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$M_{11} = m_1 + m_2, \qquad M_{12} = M_{21} = m_2\,u_1^T(u_2^w \times r_c) = m_2\,(u_1 \times u_2^w)\cdot r_c, \qquad M_{22} = I_{u_2}$$
       <div class="math-note">
-        若 $u_1 \parallel u_2^w$（圆柱副），标量三重积 $(u_1 \times u_2^w)\cdot r_c = 0$，滑动与转动彻底解耦；取 $R_{12} = I_3,\; t_{12} = 0,\; u_1 = e_x,\; u_2 = e_z$ 且摆臂质心局部偏置为 $[0, -L, 0]^T$（对应下方 3D 交互），即得 $M_{12} = m_2 L\cos\theta$、$I_{u_2} = m_2 L^2$。
+        若 $u_1 \parallel u_2^w$（圆柱副），标量三重积 $(u_1 \times u_2^w)\cdot r_c = 0$，滑动与转动解耦；取 $R_{12} = I_3,\; t_{12} = 0,\; u_1 = e_x,\; u_2 = e_z$ 且摆臂质心局部偏置为 $[0, -L, 0]^T$（对应下方 3D 交互），即得 $M_{12} = m_2 L\cos\theta$、$I_{u_2} = m_2 L^2$。
       </div>
     </div>
 
