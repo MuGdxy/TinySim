@@ -248,59 +248,59 @@
       </div>
     </div>
 
-    <h3>第一步：单副与复合映射的表示</h3>
+    <h3>第一步：抽象嵌套的组合法则（根 $\to$ 叶前推）</h3>
     <p>
-      给定任意单位平移轴 $u_1 \in \mathbb{R}^3$（$\|u_1\|=1$）与任意单位旋转轴 $u_2 \in \mathbb{R}^3$（$\|u_2\|=1$），两个原子副各自的映射与局部偏导为：
+      对任意两个上下游嵌套的运动副 $\phi_1(q_1;\, \cdot)$ 与 $\phi_2(q_2;\, \cdot)$，两根连杆的前向映射记为：
+    </p>
+    <div class="math-card highlight">
+      $$\begin{aligned}
+      x^{(1)}(q_1;\, X) &= \phi_1(q_1;\, X) \\
+      x^{(2)}(q_1, q_2;\, X) &= \phi_1\big(q_1;\, \phi_2(q_2;\, X)\big)
+      \end{aligned}$$
+    </div>
+    <p>
+      记中间输出 $y = \phi_2(q_2;\, X)$，直接对上述嵌套应用复合函数求导法则，立刻得到不依赖任何具体关节形式的通用组装模板：
+    </p>
+    <div class="math-card highlight">
+      $$\begin{aligned}
+      J^{(1)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1} & 0 \end{bmatrix} \\[8pt]
+      J^{(2)} &= \begin{bmatrix} \dfrac{\partial \phi_1}{\partial q_1} & \dfrac{\partial \phi_1}{\partial y}\,\dfrac{\partial \phi_2}{\partial q_2} \end{bmatrix}
+      \end{aligned}$$
+      <div class="math-note">
+        <strong>组合性的全部秘密就在这两行：</strong>每个原子副只需提供两个局部导数接口——对自身自由度的导数 $\frac{\partial \phi_k}{\partial q_k}$（产生本关节速度），以及对输入点的导数 $\frac{\partial \phi_k}{\partial y}$（把子连杆的局部位移 $\delta y$ 传过父变换）。程序只需<strong>从根向叶</strong>把各关节的这两个接口按链式法则接起来，即可组装任意多副的 $J^{(k)}$。
+      </div>
+    </div>
+
+    <h3>第二步：填入移动副与转动副的单副接口</h3>
+    <p>
+      给定任意单位平移轴 $u_1 \in \mathbb{R}^3$（$\|u_1\|=1$）与任意单位旋转轴 $u_2 \in \mathbb{R}^3$（$\|u_2\|=1$），两个基本副各自的单副导数接口为：
     </p>
     <ul>
-      <li><strong>移动副 $\phi_1$</strong>（输入滑移量 $s \in \mathbb{R}$ 与三维点 $y \in \mathbb{R}^3$，沿单位轴 $u_1$ 平移）：
-        $$\begin{aligned}
-        \phi_1(s;\, y) &= s\,u_1 + y \\
-        \frac{\partial \phi_1(s;\, y)}{\partial s} &= u_1, \qquad \frac{\partial \phi_1(s;\, y)}{\partial y} = I_3
-        \end{aligned}$$
+      <li><strong>移动副</strong> $\phi_{\text{pris}}(s;\, y) = s\,u_1 + y$：
+        $$\frac{\partial \phi_{\text{pris}}}{\partial s} = u_1, \qquad \frac{\partial \phi_{\text{pris}}}{\partial y} = I_3$$
       </li>
-      <li><strong>转动副 $\phi_2$</strong>（输入转角 $\theta \in \mathbb{R}$ 与局部参考坐标 $X \in \mathbb{R}^3$，绕单位轴 $u_2$ 旋转；记 $\operatorname{Rot}(u_2, \theta) = \exp(\theta\,[u_2]_\times)$ 及 $r_{\text{local}} = \operatorname{Rot}(u_2, \theta)\,X$）：
-        $$\begin{aligned}
-        \phi_2(\theta;\, X) &= \operatorname{Rot}(u_2, \theta)\, X \\
-        \frac{\partial \phi_2(\theta;\, X)}{\partial \theta} &= u_2 \times r_{\text{local}}
-        \end{aligned}$$
+      <li><strong>转动副</strong> $\phi_{\text{rev}}(\theta;\, y) = \operatorname{Rot}(u_2, \theta)\,y$（记 $R_2 = \operatorname{Rot}(u_2, \theta)$）：
+        $$\frac{\partial \phi_{\text{rev}}}{\partial \theta} = u_2 \times (R_2\, y), \qquad \frac{\partial \phi_{\text{rev}}}{\partial y} = R_2$$
       </li>
     </ul>
     <p>
-      把连杆 2（转动副）挂在连杆 1（移动副）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射就是<strong>函数嵌套</strong>：
-    </p>
-    <div class="math-card highlight">
-      $$\begin{aligned}
-      x^{(1)}(s;\, X) &= \phi_1(s;\, X) = s\,u_1 + X \\
-      x^{(2)}(s, \theta;\, X) &= \phi_1\big(s;\, \phi_2(\theta;\, X)\big) = s\,u_1 + \operatorname{Rot}(u_2, \theta)\, X
-      \end{aligned}$$
-    </div>
-
-    <h3>第二步：运动学前推（根 $\to$ 叶）</h3>
-    <p>
-      记 $y(\theta) = \phi_2(\theta;\, X) = r_{\text{local}}$。虽然 $\phi_1$ 自己的自由度只有 $s$，但在嵌套 $x^{(2)} = \phi_1(s;\, y(\theta))$ 中，传入的 $y$ 随子自由度 $\theta$ 运动——因此链式法则中出现 $\frac{\partial \phi_1}{\partial y}$，它刻画<strong>父变换如何把子连杆的局部位移 $\delta y$ 传递到世界坐标系</strong>：
-    </p>
-    <div class="math-card highlight">
-      $$\begin{aligned}
-      \dot{x}^{(1)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} = \underbrace{\begin{bmatrix} u_1 & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix} \\[8pt]
-      \dot{x}^{(2)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} + \frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta}\,\dot{\theta}
-      = u_1\,\dot{s} + I_3\,(u_2 \times r_{\text{local}})\,\dot{\theta}
-      = \underbrace{\begin{bmatrix} u_1 & u_2 \times r_{\text{local}} \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}
-      \end{aligned}$$
-    </div>
-    <p>
-      若父节点是一般刚体变换 $\phi_1(q_1;\, y) = p_1(q_1) + R_1(q_1)\,y$，则 $\frac{\partial \phi_1}{\partial y} = R_1$；记世界系子关节轴 $u_2^w = R_1 u_2$、相对向量 $r = R_1 r_{\text{local}}$，链式法则直接给出一般递推规则：
+      把这两个单副接口直接填入第一步的通用模板（记 $r = R_2 X$）：
     </p>
     <div class="math-card">
-      $$\frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta} = R_1\,(u_2 \times r_{\text{local}}) = (R_1 u_2) \times (R_1 r_{\text{local}}) = u_2^w \times r$$
+      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:2px;">① 移动副在上、转动副在下（$\phi_{\text{pris}} \circ \phi_{\text{rev}}$）：</div>
+      $$J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \qquad
+      J^{(2)} = \begin{bmatrix} u_1 & I_3\,(u_2 \times r) \end{bmatrix} = \begin{bmatrix} u_1 & u_2 \times r \end{bmatrix}$$
+      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin:10px 0 2px;">② 转动副在上、移动副在下（$\phi_{\text{rev}} \circ \phi_{\text{pris}}$）：</div>
+      $$J^{(1)} = \begin{bmatrix} u_2 \times r & 0 \end{bmatrix}, \qquad
+      J^{(2)} = \begin{bmatrix} u_2 \times R_2(X + s\,u_1) & R_2\,u_1 \end{bmatrix}$$
       <div class="math-note">
-        <strong>结构含义：</strong>链式法则把整机导数拆成了<strong>单副局部导数</strong>与<strong>父姿态旋转 $R_1$ 的传递</strong>。因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把祖先关节轴转到世界系，即可通用组装任意多副的 $J^{(k)}$（这也是 MuJoCo 等引擎的做法）。
+        调换上下游顺序时，模板一行不变：当转动副在上游时，$\frac{\partial \phi_{\text{rev}}}{\partial y} = R_2$ 自动把下游移动轴 $u_1$ 旋成世界轴 $R_2 u_1$（若下游也是转动副，则同样有 $R_2(u_3 \times r_3) = (R_2 u_3)\times(R_2 r_3)$）。
       </div>
     </div>
 
     <h3>第三步：动力学拉回（叶 $\to$ 根）与耦合质量矩阵</h3>
     <p>
-      与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对转轴向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕轴 $u_2$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2 \times r_j\|^2$）：
+      以<strong>移动副在上、转动副在下</strong>为例（$q = [s,\; \theta]^T$）：与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对转轴向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕轴 $u_2$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2 \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
