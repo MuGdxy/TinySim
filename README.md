@@ -63,7 +63,9 @@ TinySim/
 └── docs/                                 # GitHub Pages 静态站点目录
     ├── .nojekyll
     ├── index.html                        # TinySim 首页与学习路线图
-    ├── vendor/katex/                     # 本地 KaTeX 0.16.11（离线公式渲染）
+    ├── vendor/
+    │   ├── katex/                        # 本地 KaTeX 0.16.11（离线公式渲染）
+    │   └── prism/                        # 本地 Prism.js 1.29.0（离线 Python 语法高亮）
     └── 01-q-to-x-mechanics/              # Step 01：x = x(q; X) 统一力学抽象
         ├── index.html                    # 主教程（纯抽象，7 章 + 6 个 3D 交互）
         ├── style.css                     # 统一视觉样式

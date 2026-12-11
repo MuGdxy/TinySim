@@ -12,61 +12,13 @@
   let pyodidePromise = null;
   let sympyVersion = '';
 
-  /* ---------- Zero-dependency Python syntax highlighter ---------- */
-  const PY_KEYWORDS = new Set([
-    'import', 'from', 'as', 'def', 'return', 'for', 'in', 'if', 'elif', 'else',
-    'while', 'try', 'except', 'finally', 'with', 'lambda', 'pass', 'break',
-    'continue', 'and', 'or', 'not', 'is', 'True', 'False', 'None', 'assert', 'class',
-  ]);
-
-  const PY_BUILTINS = new Set([
-    'sp', 'sympy', 'Matrix', 'symbols', 'Symbol', 'simplify', 'jacobian', 'hessian',
-    'subs', 'eye', 'zeros', 'ones', 'Rational', 'vstack', 'hstack', 'cross', 'dot',
-    'sin', 'cos', 'tan', 'diff', 'expand', 'factor', 'latex', 'pretty', 'pprint',
-    'print', 'len', 'range', 'dict', 'list', 'tuple', 'sum', 'abs',
-  ]);
-
-  function escHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  // Single-pass tokenizer so comments/strings never get corrupted by later regexes
-  const TOKEN_RE = /(#[^\n]*)|(\b[rRbBuUfF]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))|(\bdef\s+)([A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)|(\b[A-Za-z_]\w*\b)/g;
-
+  /* ---------- Python syntax highlighting via vendored Prism.js ---------- */
   function highlightPython(code) {
-    let out = '';
-    let last = 0;
-    TOKEN_RE.lastIndex = 0;
-    let m;
-    while ((m = TOKEN_RE.exec(code)) !== null) {
-      if (m.index > last) {
-        out += escHtml(code.slice(last, m.index));
-      }
-      if (m[1]) {
-        out += `<span class="tok-com">${escHtml(m[1])}</span>`;
-      } else if (m[2]) {
-        out += `<span class="tok-str">${escHtml(m[2])}</span>`;
-      } else if (m[3] && m[4]) {
-        out += `<span class="tok-kw">${escHtml(m[3].trimEnd())}</span> <span class="tok-fn">${escHtml(m[4])}</span>`;
-      } else if (m[5]) {
-        out += `<span class="tok-num">${escHtml(m[5])}</span>`;
-      } else if (m[6]) {
-        const word = m[6];
-        if (PY_KEYWORDS.has(word)) {
-          out += `<span class="tok-kw">${escHtml(word)}</span>`;
-        } else if (PY_BUILTINS.has(word)) {
-          out += `<span class="tok-bi">${escHtml(word)}</span>`;
-        } else {
-          out += escHtml(word);
-        }
-      }
-      last = TOKEN_RE.lastIndex;
+    const padded = code + (code.endsWith('\n') ? ' ' : '\n');
+    if (window.Prism && window.Prism.languages && window.Prism.languages.python) {
+      return window.Prism.highlight(padded, window.Prism.languages.python, 'python');
     }
-    if (last < code.length) {
-      out += escHtml(code.slice(last));
-    }
-    // Trailing space ensures the <pre> matches textarea height when ending with \n
-    return out + (code.endsWith('\n') ? ' ' : '\n');
+    return padded.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   /* ---------- Lazy Pyodide loader ---------- */
@@ -160,9 +112,10 @@ def _tinysim_exec(code_str):
     const wrap = document.createElement('div');
     wrap.className = 'sympy-editor-wrap';
     const pre = document.createElement('pre');
-    pre.className = 'sympy-highlight';
+    pre.className = 'sympy-highlight language-python';
     pre.setAttribute('aria-hidden', 'true');
     const codeEl = document.createElement('code');
+    codeEl.className = 'language-python';
     pre.appendChild(codeEl);
 
     ta.parentNode.insertBefore(wrap, ta);
