@@ -223,35 +223,65 @@
     <div class="fp-strip">
       <div class="fp-card">
         <div class="fp-label">1. 我的目标</div>
-        <div class="fp-text">把移动副（滑块 $s$）和转动副（摆臂 $\theta$）拼成 2 自由度系统，拿到它的 $J$、$\tau$ 与耦合质量矩阵 $M(s, \theta)$。</div>
+        <div class="fp-text">把移动副（滑块 $s$）和转动副（摆臂 $\theta$）拼成 2 自由度系统，看清它的数学表示以及 $J$、$\tau$、$M(s, \theta)$ 是如何组合出来的。</div>
       </div>
       <div class="fp-card missing">
         <div class="fp-label">2. 缺少什么</div>
-        <div class="fp-text"><strong>并不是</strong>要为“移动+转动”这种特定组合重做一次符号求导——如果每换一种拼法都要用 SymPy 重推整机，积木组合性就毫无意义了。</div>
+        <div class="fp-text">不能每换一种拼法就对整机重新做一次符号求导；我们需要从<strong>复合函数的链式法则</strong>看出：多副组合的数学结构如何拆解成“单副导数 + 树状传递”。</div>
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text"><strong>SymPy 只解决单个原子副的局部数学</strong>（移动副 $\to u$，转动副 $\to u\times r$）；多副组合直接写成通用的程序循环，按树结构实时拼出 $J$ 与 $M(q)$——这正是 MuJoCo 的做法。</div>
+        <div class="fp-text">写清<strong>单副与复合的数学表示</strong>，用一行链式法则推导出“单副数学 + 程序遍历”的等价性（MuJoCo 架构），再把具体矩阵乘法与校验交给机器。</div>
       </div>
     </div>
 
+    <h3>第一步：明确表示——单个基本副与复合映射长什么样？</h3>
     <p>
-      把单副数学与程序化组合彻底解耦为两层：
+      设滑块（连杆 1）沿世界 $X$ 轴 $e_x$ 平移 $s$，摆臂（连杆 2）挂在滑块原点上绕 $Z$ 轴 $e_z$ 转动 $\theta$。两个原子副各自的映射与单副局部导数（每个副单独求导一次、永久复用）分别是：
     </p>
-    <ul>
-      <li><strong>① 单副数学（SymPy 一次性算清，封进原子副模板）</strong>：移动副沿轴 $u$ 的局部前推列就是 $u$；转动副绕轴 $u$ 的局部前推列就是 $u \times r$（自由副的 $[I_3, -[r]_\times]$ 已在单刚体子页算清）。</li>
-      <li><strong>② 多副组合（纯程序循环，整机零符号求导）</strong>：对任意关节序列 <code>[Prismatic(e_x, s), Revolute(e_z, θ)]</code>，程序只需从根到叶累乘位姿变换 $T_k = T_{k-1} T_k(q_k)$，顺手把每个祖先关节的局部轴 $u_w$ 与原点 $o_w$ 转到世界坐标系，直接填出 $J^{(k)}$ 的每一列，再求和即得 $\tau = \sum (J^{(k)})^T f^{(k)}$ 与 $M(q) = \sum (J^{(k)})^T W_k J^{(k)}$！</li>
-    </ul>
+    <div class="math-card">
+      $$\phi_1(s, X) = s\,e_x + X \;\;\Big(\frac{\partial \phi_1}{\partial s} = e_x\Big),
+      \qquad
+      \phi_2(\theta, X) = R_z(\theta)\,X \;\;\Big(\frac{\partial \phi_2}{\partial \theta} = e_z \times r_{\text{local}},\;\; r_{\text{local}} = R_z(\theta)X\Big)$$
+    </div>
     <p>
-      用这套通用程序跑一下「移动副 + 转动副」（摆臂质心局部偏置 $[0, -L, 0]^T$），立刻得到最终结果：
+      把它们拼在一起，在统一状态 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何表示就是<strong>函数复合</strong>（等价于 $4\times 4$ 齐次矩阵相乘 $T_2(s,\theta) = T_1(s)\cdot T_{\text{rev}}(\theta)$）：
     </p>
     <div class="math-card highlight">
-      $$J^{(1)} = \begin{bmatrix} e_x & 0 \end{bmatrix}, \qquad J^{(2)} = \begin{bmatrix} e_x & e_z \times r \end{bmatrix}, \qquad M(s, \theta) = \begin{bmatrix} m_1 + m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}$$
+      $$x^{(1)}(s;\, X) = \phi_1(s, X) = s\,e_x + X,
+      \qquad
+      x^{(2)}(s, \theta;\, X) = \phi_1\big(s,\; \phi_2(\theta, X)\big) = s\,e_x + R_z(\theta)\, X$$
+    </div>
+
+    <h3>第二步：结构推导（根 $\to$ 叶前推）——为什么“单副数学 + 程序遍历”严格成立？</h3>
+    <p>
+      记 $y = \phi_2(\theta, X)$，对复合映射 $x^{(2)} = \phi_1(s, y)$ 直接用一次<strong>链式法则</strong>，不需要展开任何繁杂代数，核心结构立刻浮现：
+    </p>
+    <div class="math-card highlight">
+      $$\dot{x}^{(1)} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix},
+      \qquad
+      \dot{x}^{(2)} = \underbrace{\frac{\partial \phi_1}{\partial s}}_{\text{joint 1}} \dot{s}
+      \;+\; \underbrace{\frac{\partial \phi_1}{\partial y}}_{R_1}\underbrace{\frac{\partial \phi_2}{\partial \theta}}_{\text{joint 2}} \dot{\theta}
+      = \underbrace{\begin{bmatrix} e_x & u_2 \times r \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}$$
       <div class="math-note">
-        <strong>只看结果的三个核心直觉：</strong><br>
-        ① <strong>正向传播（前推）</strong>：程序把祖先关节 $1$ 的移动列 $e_x$ 直接填进子连杆 $2$ 的 $J^{(2)}$，滑块速度自动叠进摆臂；<br>
-        ② <strong>反向传播（拉回）</strong>：摆臂外力沿 $(J^{(2)})^T$ 自动流回父节点滑块，而滑块外力因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点；<br>
-        ③ <strong>动态耦合自动长出</strong>：非对角项 $M_{12} = m_2 L\cos\theta$ 根本不需要手推——程序把两段连杆的 $(J^{(k)})^T W_k J^{(k)}$ 相加，就自动长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部动态耦合！
+        <strong>这就是 MuJoCo 架构成立的数学根源：</strong>链式法则把整机导数彻底拆成了<strong>单副局部导数</strong>与<strong>父姿态旋转 $R_1$ 的传递</strong>！
+        无论父节点是不是带旋转的任意关节，$\frac{\partial \phi_1}{\partial y} = R_1$ 都只是把子副的局部前推刚性转到世界坐标系：$R_1(e_z \times r_{\text{local}}) = (R_1 e_z)\times(R_1 r_{\text{local}}) = u_2 \times r$（本例父节点是移动副，$R_1 = I_3$，故 $u_2 = e_z,\; r = r_{\text{local}}$）。
+        因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把祖先关节轴 $u_a$ 送到世界系，就能通用拼出任意多副的 $J^{(k)}$，完全不需要对整机重做符号求导。
+      </div>
+    </div>
+
+    <h3>第三步：动力学汇总（叶 $\to$ 根拉回 Pullback + 欧式可加性）</h3>
+    <p>
+      运动学从根向叶广播出去，动力学拉回则严格反过来——<strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 完全同构）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项沿 $(J^{(k)})^T$ 拉回并按两段连杆直接相加（摆臂质心局部偏置 $[0, -L, 0]^T$，故世界系 $r_c = [L\sin\theta, -L\cos\theta, 0]^T$）：
+    </p>
+    <div class="math-card">
+      $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
+      = \begin{bmatrix} e_x^T\big(\sum f^{(1)} + \sum f^{(2)}\big) \\ \sum (e_z \times r)^T f^{(2)} \end{bmatrix}$$
+      $$M(s, \theta) = \underbrace{\begin{bmatrix} m_1 & 0 \\ 0 & 0 \end{bmatrix}}_{(J^{(1)})^T W_1 J^{(1)}}
+      \;+\; \underbrace{\begin{bmatrix} m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}}
+      \;=\; \begin{bmatrix} m_1 + m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}$$
+      <div class="math-note">
+        <strong>看清两遍扫描的直觉：</strong>摆臂外力 $f^{(2)}$ 先在叶节点投影出转动力矩 $(e_z\times r)^T f^{(2)}$，再向上累加到父节点移动副贡献 $e_x^T f^{(2)}$；而滑块外力 $f^{(1)}$ 因为 $J^{(1)}$ 第 2 列为 $0$，不会流向叶节点。同理，非对角耦合项 $M_{12} = m_2 L\cos\theta$ 也是两段 $(J^{(k)})^T W_k J^{(k)}$ 直接相加自然长出来的——推滑块→摆臂甩起，甩摆臂→滑块反冲。
       </div>
     </div>
 
