@@ -235,75 +235,76 @@
       </div>
     </div>
 
-    <h3>第一步：明确表示——单个基本副与复合映射长什么样？</h3>
+    <h3>第一步：明确表示——任意轴移动副、任意轴转动副与它们的复合</h3>
     <p>
-      先把两个原子副各自的输入、输出与单副偏导数逐行写清楚（每个副只求导一次、永久复用）：
+      不预设任何坐标轴方向：给定任意单位平移轴 $u_1 \in \mathbb{R}^3$（$\|u_1\|=1$）与任意单位旋转轴 $u_2 \in \mathbb{R}^3$（$\|u_2\|=1$），先把两个原子副各自的输入、输出与单副偏导数逐行写清楚（每个副只求导一次、永久复用）：
     </p>
     <ul>
-      <li><strong>移动副 $\phi_1$</strong>（输入滑移量 $s \in \mathbb{R}$ 与任意三维点 $y \in \mathbb{R}^3$，沿世界 $X$ 轴 $e_x$ 平移）：
+      <li><strong>任意轴移动副 $\phi_1$</strong>（输入滑移量 $s \in \mathbb{R}$ 与任意三维点 $y \in \mathbb{R}^3$，沿单位轴 $u_1$ 平移）：
         $$\begin{aligned}
-        \phi_1(s;\, y) &= s\,e_x + y \\
-        \frac{\partial \phi_1(s;\, y)}{\partial s} &= e_x, \qquad \frac{\partial \phi_1(s;\, y)}{\partial y} = I_3
+        \phi_1(s;\, y) &= s\,u_1 + y \\
+        \frac{\partial \phi_1(s;\, y)}{\partial s} &= u_1, \qquad \frac{\partial \phi_1(s;\, y)}{\partial y} = I_3
         \end{aligned}$$
       </li>
-      <li><strong>转动副 $\phi_2$</strong>（输入转角 $\theta \in \mathbb{R}$ 与物质点局部参考坐标 $X \in \mathbb{R}^3$，绕 $Z$ 轴 $e_z$ 旋转；记 $r_{\text{local}} = R_z(\theta)\,X$）：
+      <li><strong>任意轴转动副 $\phi_2$</strong>（输入转角 $\theta \in \mathbb{R}$ 与物质点局部参考坐标 $X \in \mathbb{R}^3$，绕单位轴 $u_2$ 旋转；记 $\operatorname{Rot}(u_2, \theta) = \exp(\theta\,[u_2]_\times)$ 且 $r_{\text{local}} = \operatorname{Rot}(u_2, \theta)\,X$）：
         $$\begin{aligned}
-        \phi_2(\theta;\, X) &= R_z(\theta)\, X \\
-        \frac{\partial \phi_2(\theta;\, X)}{\partial \theta} &= e_z \times r_{\text{local}}
+        \phi_2(\theta;\, X) &= \operatorname{Rot}(u_2, \theta)\, X \\
+        \frac{\partial \phi_2(\theta;\, X)}{\partial \theta} &= u_2 \times r_{\text{local}}
         \end{aligned}$$
       </li>
     </ul>
     <p>
-      现在把摆臂（连杆 2）挂在滑块（连杆 1）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射就是<strong>函数复合</strong>（等价于 $4\times 4$ 齐次矩阵相乘 $T_2(s,\theta) = T_1(s)\cdot T_{\text{rev}}(\theta)$）：
+      现在把连杆 2（转动副）挂在连杆 1（移动副）上。在统一自由度 $q = [s,\; \theta]^T$ 下，两根连杆的前向几何映射就是<strong>函数复合</strong>（等价于 $4\times 4$ 齐次矩阵相乘 $T_2(s,\theta) = T_{\text{pris}}(u_1, s)\cdot T_{\text{rev}}(u_2, \theta)$）：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
-      x^{(1)}(s;\, X) &= \phi_1(s;\, X) = s\,e_x + X \\
-      x^{(2)}(s, \theta;\, X) &= \phi_1\big(s;\, \phi_2(\theta;\, X)\big) = s\,e_x + R_z(\theta)\, X
+      x^{(1)}(s;\, X) &= \phi_1(s;\, X) = s\,u_1 + X \\
+      x^{(2)}(s, \theta;\, X) &= \phi_1\big(s;\, \phi_2(\theta;\, X)\big) = s\,u_1 + \operatorname{Rot}(u_2, \theta)\, X
       \end{aligned}$$
     </div>
 
     <h3>第二步：结构推导（根 $\to$ 叶前推）——为什么“单副数学 + 程序遍历”严格成立？</h3>
     <p>
-      记中间变量 $y = \phi_2(\theta;\, X) = r_{\text{local}}$，对 $x^{(1)} = \phi_1(s;\, X)$ 与复合映射 $x^{(2)} = \phi_1(s;\, y)$ 分别应用<strong>链式法则</strong>，把每一项的来源写清楚：
+      记中间变量 $y = \phi_2(\theta;\, X) = r_{\text{local}}$，对 $x^{(1)} = \phi_1(s;\, X)$ 与复合映射 $x^{(2)} = \phi_1(s;\, y)$ 分别应用<strong>链式法则</strong>，每一项的来源完全清楚：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
-      \dot{x}^{(1)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} = \underbrace{\begin{bmatrix} e_x & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix} \\[8pt]
+      \dot{x}^{(1)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} = \underbrace{\begin{bmatrix} u_1 & 0 \end{bmatrix}}_{J^{(1)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix} \\[8pt]
       \dot{x}^{(2)} &= \frac{\partial \phi_1}{\partial s}\,\dot{s} + \frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta}\,\dot{\theta}
-      = e_x\,\dot{s} + I_3\,(e_z \times r_{\text{local}})\,\dot{\theta}
-      = \underbrace{\begin{bmatrix} e_x & e_z \times r_{\text{local}} \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}
+      = u_1\,\dot{s} + I_3\,(u_2 \times r_{\text{local}})\,\dot{\theta}
+      = \underbrace{\begin{bmatrix} u_1 & u_2 \times r_{\text{local}} \end{bmatrix}}_{J^{(2)}} \begin{bmatrix} \dot{s} \\ \dot{\theta} \end{bmatrix}
       \end{aligned}$$
     </div>
     <p>
-      如果把父节点推广成带旋转 $R_1(q_1)$ 的一般刚体变换 $\phi_1(q_1;\, y) = p_1(q_1) + R_1(q_1)\,y$，只需把上面链式法则中的 $\frac{\partial \phi_1}{\partial y}$ 换成 $R_1$，记世界系下的子关节轴 $u_2 = R_1 e_z$、世界系相对向量 $r = R_1 r_{\text{local}}$，立刻得到一般递推规则：
+      若进一步把父节点推广成带任意旋转 $R_1(q_1)$ 的一般刚体变换 $\phi_1(q_1;\, y) = p_1(q_1) + R_1(q_1)\,y$，只需把上面链式法则中的 $\frac{\partial \phi_1}{\partial y}$ 换成 $R_1$，记世界系下的子关节轴 $u_2^w = R_1 u_2$、世界系相对向量 $r = R_1 r_{\text{local}}$，立刻得到一般递推规则：
     </p>
     <div class="math-card">
-      $$\frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta} = R_1\,(e_z \times r_{\text{local}}) = (R_1 e_z) \times (R_1 r_{\text{local}}) = u_2 \times r$$
+      $$\frac{\partial \phi_1}{\partial y}\,\frac{\partial \phi_2}{\partial \theta} = R_1\,(u_2 \times r_{\text{local}}) = (R_1 u_2) \times (R_1 r_{\text{local}}) = u_2^w \times r$$
       <div class="math-note">
         <strong>这就是 MuJoCo 架构成立的数学根源：</strong>链式法则把整机导数彻底拆成了<strong>单副局部导数</strong>与<strong>父姿态旋转 $R_1$ 的传递</strong>。
-        因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把每个祖先关节的局部轴 $u_a$ 转到世界系，就能通用拼出任意多副的 $J^{(k)}$，完全不需要对整机重做符号求导。
+        因此程序只需<strong>从根向叶</strong>累乘 $T_k$、把每个祖先关节的局部轴 $u_a$ 转到世界系，就能通用拼出任意轴、任意多副的 $J^{(k)}$，完全不需要对整机重做符号求导。
       </div>
     </div>
 
     <h3>第三步：动力学汇总（叶 $\to$ 根拉回 Pullback + 欧式可加性）</h3>
     <p>
-      运动学从根向叶广播出去，动力学拉回则严格反过来——<strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 完全同构）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项沿 $(J^{(k)})^T$ 拉回并按两段连杆直接相加（摆臂质心局部偏置 $[0, -L, 0]^T$，故世界系 $r_c = [L\sin\theta, -L\cos\theta, 0]^T$）：
+      运动学从根向叶广播出去，动力学拉回则严格反过来——<strong>从叶到根累加</strong>（与神经网络的 Forward / Backprop 完全同构）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量加权项沿 $(J^{(k)})^T$ 拉回并按两段连杆直接相加（记连杆 2 总质量 $m_2$、质心相对转轴向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕轴 $u_2$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2 \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
-      = \begin{bmatrix} e_x^T\big(\sum f^{(1)} + \sum f^{(2)}\big) \\ \sum (e_z \times r)^T f^{(2)} \end{bmatrix}$$
+      = \begin{bmatrix} u_1^T\big(\sum f_i^{(1)} + \sum f_j^{(2)}\big) \\[4pt] \sum (u_2 \times r_j)^T f_j^{(2)} \end{bmatrix}$$
       $$M(s, \theta) = \underbrace{\begin{bmatrix} m_1 & 0 \\ 0 & 0 \end{bmatrix}}_{(J^{(1)})^T W_1 J^{(1)}}
-      \;+\; \underbrace{\begin{bmatrix} m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}}
-      \;=\; \begin{bmatrix} m_1 + m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}$$
+      \;+\; \underbrace{\begin{bmatrix} m_2 & m_2\,u_1^T(u_2 \times r_c) \\ m_2\,u_1^T(u_2 \times r_c) & I_{u_2} \end{bmatrix}}_{(J^{(2)})^T W_2 J^{(2)}}
+      \;=\; \begin{bmatrix} m_1 + m_2 & m_2\,u_1^T(u_2 \times r_c) \\ m_2\,u_1^T(u_2 \times r_c) & I_{u_2} \end{bmatrix}$$
       <div class="math-note">
-        <strong>看清两遍扫描的直觉：</strong>摆臂外力 $f^{(2)}$ 先在叶节点投影出转动力矩 $(e_z\times r)^T f^{(2)}$，再向上累加到父节点移动副贡献 $e_x^T f^{(2)}$；而滑块外力 $f^{(1)}$ 因为 $J^{(1)}$ 第 2 列为 $0$，不会流向叶节点。同理，非对角耦合项 $M_{12} = m_2 L\cos\theta$ 也是两段 $(J^{(k)})^T W_k J^{(k)}$ 直接相加自然长出来的——推滑块→摆臂甩起，甩摆臂→滑块反冲。
+        <strong>泛化到任意轴后才看清的几何直觉：</strong>非对角耦合项 $M_{12} = m_2\,u_1^T(u_2 \times r_c) = m_2\,(u_1 \times u_2)\cdot r_c$ 是三向量构成的标量三重积——<strong>如果平移轴与转轴平行（$u_1 \parallel u_2$，即圆柱副），$u_1\times u_2 = 0$，滑动与转动立刻彻底解耦！</strong>
+        只有当 $u_1, u_2, r_c$ 线性无关时，推滑块才会甩起摆臂。特化到下方 3D 解剖台（取 $u_1 = e_x,\; u_2 = e_z$、摆臂质心局部偏置 $[0, -L, 0]^T$），立刻得到 $M_{12} = m_2 L\cos\theta$、$I_{u_2} = m_2 L^2$。
       </div>
     </div>
 
     <div class="sympy-card collapsed" id="sympy-pr-rev">
       <div class="sympy-header">
-        <div class="sympy-title"><span class="sympy-badge">单副 SymPy + 程序组合</span> SymPy 只算单个原子副，多副由 15 行通用程序拼装（MuJoCo 架构）</div>
+        <div class="sympy-title"><span class="sympy-badge">单副 SymPy + 程序组合</span> SymPy 验证任意单位轴 $u_1, u_2$ 单副求导，多副由通用程序拼装</div>
         <div class="sympy-actions">
           <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
           <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
@@ -321,17 +322,22 @@ def rot(u, th):
     K = skew(u)
     return sp.eye(3) + sp.sin(th) * K + (1 - sp.cos(th)) * K * K
 
-# 1) SymPy solves ONLY a single atomic joint (1 DOF at a time)
+# 1) SymPy verifies single-joint derivatives for ARBITRARY 3D unit axes u1, u2
 s, theta = sp.symbols("s theta", real=True)
 X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
-ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
+u1 = sp.Matrix(sp.symbols("u_{1x} u_{1y} u_{1z}", real=True))
+u2 = sp.Matrix(sp.symbols("u_{2x} u_{2y} u_{2z}", real=True))
 
-J_pris_1 = (s * ex + X).diff(s)                                # -> e_x
-x_rev_1 = rot(ez, theta) * X
-rev_err = sp.simplify(x_rev_1.diff(theta) - ez.cross(x_rev_1)) # -> 0 (confirms u x r)
+J_pris_1 = (s * u1 + X).diff(s)
+x_rev_1 = rot(u2, theta) * X
+# Reduce modulo ||u2||^2 - 1 = 0 to prove d(Rot(u2, th) X)/dth == u2 x (Rot(u2, th) X)
+rev_err = sp.simplify((x_rev_1.diff(theta) - u2.cross(x_rev_1)).applyfunc(
+    lambda e: sp.rem(sp.expand(e), u2.dot(u2) - 1, u2[0])
+))
 
 # 2) Multi-joint composition is pure program logic (MuJoCo style — zero whole-body diff!)
 m1, m2, L = sp.symbols("m_1 m_2 L", positive=True)
+ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
 chain = [
     {"type": "pris", "q": s,     "u": ex, "m": m1, "X": sp.Matrix([0, 0, 0])},
     {"type": "rev",  "q": theta, "u": ez, "m": m2, "X": sp.Matrix([0, -L, 0])},
@@ -361,20 +367,20 @@ for k, j in enumerate(chain):
     M += sp.simplify(j["m"] * Jk.T * Jk)
 
 OUT = [
-    (r"J_{\text{pris}}^{\text{1-joint}}", J_pris_1),
-    (r"\frac{\partial (R_z X)}{\partial \theta} - e_z \times (R_z X)", rev_err),
-    (r"J^{(2)}", J_all[1]),
-    (r"M(s, \theta)", sp.simplify(M)),
+    (r"\frac{\partial \phi_1}{\partial s}", J_pris_1),
+    (r"\frac{\partial \phi_2}{\partial \theta} - u_2 \times \phi_2", rev_err),
+    (r"J^{(2)}\;(u_1=e_x,\,u_2=e_z)", J_all[1]),
+    (r"M(s, \theta)\;(u_1=e_x,\,u_2=e_z)", sp.simplify(M)),
 ]
 for k, v in OUT:
     print(k, "=", v)</textarea>
-      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可在线运行——试着往 <code>chain</code> 列表再加一个转动副或移动副，全程无需重写任何求导代码，程序自动拼出新 $J$ 与 $M(q)$！</div>
+      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可在线运行——试着把 <code>chain</code> 中的 <code>u</code> 改成任意轴（如令 <code>u1 = u2 = ez</code> 变成圆柱副），看非对角耦合瞬间归零！</div>
       <div class="sympy-output">
         <div class="sympy-out-badge">预验证输出（离线可读）</div>
-        <div class="sympy-eq-row">$$J_{\text{pris}}^{\text{1-joint}} = \left[\begin{matrix}1\\0\\0\end{matrix}\right]$$</div>
-        <div class="sympy-eq-row">$$\frac{\partial (R_z X)}{\partial \theta} - e_z \times (R_z X) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
-        <div class="sympy-eq-row">$$J^{(2)} = \left[\begin{matrix}1 & L \cos{\left(\theta \right)}\\0 & L \sin{\left(\theta \right)}\\0 & 0\end{matrix}\right]$$</div>
-        <div class="sympy-eq-row">$$M(s, \theta) = \left[\begin{matrix}m_{1} + m_{2} & L m_{2} \cos{\left(\theta \right)}\\L m_{2} \cos{\left(\theta \right)} & L^{2} m_{2}\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\frac{\partial \phi_1}{\partial s} = \left[\begin{matrix}u_{1x}\\u_{1y}\\u_{1z}\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\frac{\partial \phi_2}{\partial \theta} - u_2 \times \phi_2 = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$J^{(2)}\;(u_1=e_x,\,u_2=e_z) = \left[\begin{matrix}1 & L \cos{\left(\theta \right)}\\0 & L \sin{\left(\theta \right)}\\0 & 0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$M(s, \theta)\;(u_1=e_x,\,u_2=e_z) = \left[\begin{matrix}m_{1} + m_{2} & L m_{2} \cos{\left(\theta \right)}\\L m_{2} \cos{\left(\theta \right)} & L^{2} m_{2}\end{matrix}\right]$$</div>
       </div>
       </div>
     </div>

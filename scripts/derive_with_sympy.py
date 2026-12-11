@@ -134,20 +134,24 @@ def derive_prismatic_revolute():
     print("3. Articulated Body (MuJoCo Style): SymPy per single joint + programmatic composition")
     print("=" * 72)
 
-    # 1) SymPy solves ONLY a single atomic joint (1 DOF at a time)
+    # 1) SymPy verifies single-joint derivatives for ARBITRARY 3D unit axes u1, u2
     s, theta = sp.symbols("s theta", real=True)
     X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
-    ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
+    u1 = sp.Matrix(sp.symbols("u_{1x} u_{1y} u_{1z}", real=True))
+    u2 = sp.Matrix(sp.symbols("u_{2x} u_{2y} u_{2z}", real=True))
 
-    J_pris_1 = (s * ex + X).diff(s)
-    assert J_pris_1 == ex
+    J_pris_1 = (s * u1 + X).diff(s)
+    assert J_pris_1 == u1
 
-    x_rev_1 = rot(ez, theta) * X
-    rev_err = sp.simplify(x_rev_1.diff(theta) - ez.cross(x_rev_1))
-    assert rev_err == sp.zeros(3, 1)
+    x_rev_1 = rot(u2, theta) * X
+    rev_err = sp.simplify((x_rev_1.diff(theta) - u2.cross(x_rev_1)).applyfunc(
+        lambda e: sp.rem(sp.expand(e), u2.dot(u2) - 1, u2[0])
+    ))
+    assert rev_err == sp.zeros(3, 1), f"Arbitrary-axis rev mismatch: {rev_err}"
 
     # 2) Multi-joint composition is pure program logic (no whole-body symbolic diff!)
     m1, m2, L = sp.symbols("m_1 m_2 L", positive=True)
+    ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
     chain = [
         {"type": "pris", "q": s,     "u": ex, "m": m1, "X": sp.Matrix([0, 0, 0])},
         {"type": "rev",  "q": theta, "u": ez, "m": m2, "X": sp.Matrix([0, -L, 0])},
