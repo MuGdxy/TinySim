@@ -101,16 +101,41 @@
   <!-- SECTION 2 -->
   <section class="chapter" id="s2">
     <div class="chapter-num">Detail 02</div>
-    <h2>一阶求导：对 $R R^T = I_3$ 求导，自动长出 $[\omega]_\times$ 与 $J_i$</h2>
+    <h2>一阶求导：什么叫“只旋转、不拉变形”的速度？如何自然长出 $\omega \times r$ 与 $J$</h2>
     <p>
-      对正交条件 $R(t) R(t)^T = I_3$ 做一次时间求导（乘积法则）：
+      让位姿随时间变化，直接对 $x(t) = p(t) + R(t) X$ 求导，得到 $\dot{x} = \dot{p} + \dot{R} X$。
+      但这里立刻出现一个关键问题：<strong>$R$ 是一个 $3\times 3$ 矩阵（9 个数），它的变化率 $\dot{R}$ 能随便填 9 个数吗？</strong>
+    </p>
+    <p>
+      <strong>不能！</strong>随便改这 9 个数会把刚体拉长、压扁或切变。想象一个点在圆周上运动：因为半径长度 $\|r(t)\|^2 = \text{const}$ 不能变，求导得 $r^T \dot{r} = 0$——速度 $\dot{r}$ 必须<strong>严格垂直于半径 $r$</strong>，才能保证点只转弯、不飞出圆周。三维刚体旋转完全同理！
+    </p>
+    <p>
+      记物质点此刻相对参考点 $p$ 的向量为 $r(t) = R(t) X$。因为 $R^T R = I_3$，有 $X = R^T r$，把它代回 $\dot{r} = \dot{R} X$，立刻得到一个把当前向量 $r$ 映射到它自身速度的 $3\times 3$ 矩阵 $A$：
     </p>
     <div class="math-card">
-      $$\dot{R} R^T + R \dot{R}^T = 0 \quad\Longrightarrow\quad \big(\dot{R} R^T\big)^T = -\big(\dot{R} R^T\big)$$
+      $$\dot{r} = \dot{R} X = \underbrace{\big(\dot{R} R^T\big)}_{A}\, r$$
+      <div class="math-note">
+        $\dot{R} R^T$ 不是凭空凑出来的符号——它就是当前欧式空间里的速度变换矩阵 $A$：你喂给它刚体上任意一根向量 $r$，它吐出这根向量此刻的旋转速度 $\dot{r} = A r$。
+      </div>
     </div>
     <p>
-      任何 $3\times 3$ 反对称矩阵只有 3 个独立数字 $\omega = (\omega_x, \omega_y, \omega_z)^T$，记作 $[\omega]_\times$，满足 $[\omega]_\times u = \omega \times u$。因此 $\dot{R} = [\omega]_\times R$。
-      记当前相对向量 $r_i = R X_i$，对 $x_i = p + R X_i$ 求导立刻得到 $3\times 6$ 雅可比矩阵 $J_i$：
+      现在问一个纯粹的几何问题：<strong>什么样的矩阵 $A$ 能保证刚体上每一根向量 $r$ 的长度都不伸缩？</strong>
+      和圆周运动一模一样——速度 $\dot{r} = A r$ 必须处处垂直于 $r$：
+    </p>
+    <div class="math-card">
+      $$\frac{d}{dt}\|r\|^2 = 2\,r^T \dot{r} = 2\,r^T A r = 0 \quad (\forall\, r \in \mathbb{R}^3) \quad\Longleftrightarrow\quad A^T = -A$$
+      <div class="math-note">
+        （代数上等价于直接对正交约束 $R(t) R(t)^T = I_3$ 用乘积法则求导：$\dot{R} R^T + R \dot{R}^T = 0 \implies A + A^T = 0$，两步说的正是同一件事——“只转弯、不拉伸”。）
+      </div>
+    </div>
+    <p>
+      线性代数告诉我们：任何 $3\times 3$ 反对称矩阵（$A^T = -A$）对角线必为 $0$，上下对称位置互为相反数，因此从 9 个数瞬间坍缩为<strong>只剩 3 个独立数字</strong> $(\omega_x, \omega_y, \omega_z)$！把它写出来往 $r$ 上一乘，逐分量正好就是三维叉积 $\omega \times r$：
+    </p>
+    <div class="math-card">
+      $$A = \dot{R} R^T = \begin{bmatrix} 0 & -\omega_z & \omega_y \\ \omega_z & 0 & -\omega_x \\ -\omega_y & \omega_x & 0 \end{bmatrix} \equiv [\omega]_\times \quad\Longrightarrow\quad \dot{r} = [\omega]_\times r = \omega \times r, \quad \dot{R} = [\omega]_\times R$$
+    </div>
+    <p>
+      于是，把 $\dot{r} = \omega \times r = -[r]_\times \omega$ 代回 $\dot{x} = \dot{p} + \dot{r}$，就自然得到了单刚体的 $3\times 6$ 雅可比矩阵 $J(q;\, X)$：
     </p>
     <div class="math-card highlight">
       $$\dot{x}_i = \dot{p} + \omega \times r_i = \underbrace{\begin{bmatrix} I_3 & -[r_i]_\times \end{bmatrix}}_{J_i \in \mathbb{R}^{3\times 6}} \underbrace{\begin{bmatrix} \dot{p} \\ \omega \end{bmatrix}}_{v \in \mathbb{R}^6}, \qquad J_i^T = \begin{bmatrix} I_3 \\ [r_i]_\times \end{bmatrix}$$
