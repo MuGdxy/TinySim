@@ -20,7 +20,7 @@
       <a href="#s2">2. 保距下的 q̇</a>
       <a href="#s3">3. 欧式加速度与 q̈</a>
       <a href="#s4">4. 求解 q̈ 的展开</a>
-      <a href="#s5">5. 直接优化 q</a>
+      <a href="#s5">5. 离散优化与 Hessian</a>
     </div>
   </div>
 </nav>
@@ -342,17 +342,59 @@
   <!-- SECTION 5 -->
   <section class="chapter" id="s5" style="margin-bottom:24px;">
     <div class="chapter-num">Detail 05</div>
-    <h2>离散时间彩蛋：直接优化下一帧编码 $q^{n+1}$，连二阶导弯曲项都不用算！</h2>
+    <h2>基于优化的离散时间方法：梯度只需 $J$，而牛顿 Hessian 天然包含 $J$ 的导数</h2>
     <p>
-      既然整套理论的核心始终是状态编码 $q$ 与映射 $x(q;\, X)$，那么在离散时间步长 $h$ 下还可以更彻底：
-      直接把欧式距离最短原则写在位置层，以<strong>下一帧状态 $q^{n+1}$</strong> 为变量求解 $\min_{q} \frac{1}{2\tilde{h}^2}\sum m_i\|x(q;\, X_i) - \tilde{x}_i\|^2$（BDF2：$\tilde{h}=\frac{2}{3}h$）。
-      求解器全程只需映射 $x(q;\, X)$ 与一阶导 $J(q;\, X)$，<strong>从未写过一行 $\omega\times(I_w\omega)$</strong>，照样精确跑出零外力太空 T 型手柄翻转！
+      现代主流物理仿真引擎（隐式 BDF1 / BDF2、IPC 等）不再先显式展开连续时间里的 $\dot{J}\dot{q}$，而是直接在离散时间步长 $h$ 下，把欧式距离最短原则写成关于下一帧自由度编码 $q^{n+1}$ 的优化问题（以 BDF2 为例，$\tilde{h} = \frac{2}{3}h$）：
     </p>
+    <div class="math-card highlight">
+      $$E(q) = \frac{1}{2\tilde{h}^2}\sum_{i=1}^N m_i\big\|x(q;\, X_i) - \tilde{x}_i\big\|^2 + U\big(x(q;\,\cdot)\big)$$
+    </div>
+    <p>
+      记每个物质点在欧式空间里的残差梯度为 $g_{x,i} \equiv \frac{\partial E}{\partial x_i} = \frac{m_i}{\tilde{h}^2}(x_i - \tilde{x}_i) + \nabla_{x_i} U$，欧式刚度矩阵为 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2} = \frac{m_i}{\tilde{h}^2} I_3 + \nabla_{x_i}^2 U$。
+      由链式法则，决定物理真解 $q^{n+1}$ 的<strong>一阶最优性条件</strong>只用到 $x$ 与一阶导 $J$（三维旋转弯曲效应已被欧式位置差分 $x_i - \tilde{x}_i$ 隐式捕获）：
+    </p>
+    <div class="math-card">
+      $$\nabla_q E(q) = \sum_{i=1}^N J_i(q)^T g_{x, i} = 0$$
+    </div>
+
+    <h3>如何求解这个非线性优化？Hessian 的精确计算与 $J$ 的导数</h3>
+    <p>
+      主流方法使用 <strong>Projected Newton（投影牛顿法）</strong> 求解 $\nabla_q E(q) = 0$，它依赖目标函数的二阶导信息——<strong>Hessian 矩阵 $H(q) = \nabla_q^2 E(q)$</strong>。
+      直接对一阶梯度 $\nabla_q E = \sum_i J_i^T g_{x,i}$ 再关于 $q$ 求一次导（乘积法则），Hessian 自动拆成两项：
+    </p>
+    <div class="math-card highlight">
+      $$H(q) = \nabla_q^2 E(q) = \underbrace{\sum_{i=1}^N J_i^T K_{x, i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_{i=1}^N \left(\frac{\partial J_i}{\partial q}\right)^T g_{x, i}}_{H_{\text{geo}}}$$
+      <div class="math-note">
+        <strong>① $H_{\text{GN}}$（Gauss-Newton 项）</strong>只用一阶导 $J_i$，且只要 $K_{x,i} \succeq 0$ 就天然对称半正定；<br>
+        <strong>② $H_{\text{geo}}$（几何刚度项）</strong>直接来自 $J$ 对 $q$ 的导数 $\frac{\partial J}{\partial q} = \frac{\partial^2 x}{\partial q^2}$！即使收敛到真解 $\nabla_q E = 0$，残差 $g_{x,i}$ 垂直于 $J_i$ 的法向分量（如高速旋转时的向心约束反作用）依然很大，因此必须带上 $H_{\text{geo}}$ 才能获得真正的牛顿二次收敛（若只用 $H_{\text{GN}}$ 则退化为线性收敛）。
+      </div>
+    </div>
+
+    <div class="proof-box">
+      <strong>单刚体 $H_{\text{geo}}$ 的具体计算方法（3 行向量恒等式）：</strong>
+      <ol>
+        <li>对当前位姿叠加微小局部步 $\delta q = [\delta p^T,\; \delta\theta^T]^T$：平移 $p + \delta p$ 是线性的（二阶导为 $0$），非线性全部来自旋转的二阶展开：
+          $$r_i(\delta\theta) = \exp([\delta\theta]_\times)\, r_i = r_i + \delta\theta \times r_i + \frac{1}{2}\,\delta\theta \times (\delta\theta \times r_i) + O(\|\delta\theta\|^3)$$
+        </li>
+        <li>用向量三重积恒等式 $\delta\theta\times(\delta\theta\times r_i) = (\delta\theta\cdot r_i)\delta\theta - \|\delta\theta\|^2 r_i$，把二阶项与 $g_{x,i}$ 点积改写成关于 $\delta\theta$ 的对称二次型：
+          $$\frac{1}{2}\,g_{x,i}^T\big(\delta\theta\times(\delta\theta\times r_i)\big) = \frac{1}{2}\,\delta\theta^T \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)\delta\theta$$
+        </li>
+        <li>由此直接读出 $6\times 6$ Hessian 右下角 $3\times 3$ 旋转块上的精确几何刚度矩阵（其余块为 $0$）：
+          $$H_{\text{geo}}^{\text{rot}} = \sum_{i=1}^N \left(\frac{g_{x,i} r_i^T + r_i g_{x,i}^T}{2} - (g_{x,i}\cdot r_i)\,I_3\right)$$
+        </li>
+      </ol>
+    </div>
+
+    <div class="callout blue">
+      <span class="callout-title">为什么叫 “Projected” Newton？正因为 $H_{\text{geo}}$（含 $\partial J/\partial q$）可能引入负特征值！</span>
+      $H_{\text{GN}}$ 永远是半正定的，而 $H_{\text{geo}}$ 在大步长或受压状态下可能破坏 $H = H_{\text{GN}} + H_{\text{geo}}$ 的正定性，让原始牛顿步走向能量升高的方向。
+      因此 Projected Newton 对 Hessian 做正定投影（特征值截断到正值，或在非下降方向时回退到 $H_{\text{GN}}$）并配合线搜索，兼得<strong>全局稳定</strong>与<strong>2–3 步二次收敛</strong>——下面交互 4 里的 BDF2 求解器跑的正是这套带 $H_{\text{geo}}^{\text{rot}}$ 的牛顿法！
+    </div>
 
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">细节交互 4</span> 单刚体零外力翻转：连续 RK4（算 $\dot{J}\dot{q}$）vs 离散 BDF2（直接优化 $q^{n+1}$）</div>
-        <div class="demo-hint">实时切换两种求解方式或绕 X/Y/Z 轴旋转，验证直接优化 $q^{n+1}$ 无需显式二阶导也能精确复现翻转</div>
+        <div class="demo-title"><span class="demo-badge">细节交互 4</span> 单刚体零外力翻转：连续 RK4 vs 离散 BDF2（Projected Newton）</div>
+        <div class="demo-hint">实时切换连续 RK4 与离散 BDF2，观察 BDF2 凭借带 $H_{\text{geo}}$ 的牛顿法每步仅需 2 次迭代即可精确复现翻转</div>
       </div>
       <div class="demo-body">
         <div class="canvas-wrap" style="height:340px; cursor:grab;">
