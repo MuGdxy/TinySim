@@ -123,49 +123,68 @@ def derive_single_rigid_body_hessian():
     return outputs
 
 
+def rot(u: sp.Matrix, th) -> sp.Matrix:
+    """Rodrigues rotation matrix around unit axis u by angle th."""
+    K = skew(u)
+    return sp.eye(3) + sp.sin(th) * K + (1 - sp.cos(th)) * K * K
+
+
 def derive_prismatic_revolute():
     print("\n" + "=" * 72)
-    print("3. Articulated Body (Prismatic + Revolute): 2-line x(q) -> J, tau, M(s, theta), Jdot*qdot")
+    print("3. Articulated Body (MuJoCo Style): SymPy per single joint + programmatic composition")
     print("=" * 72)
 
-    t = sp.symbols("t", real=True)
+    # 1) SymPy solves ONLY a single atomic joint (1 DOF at a time)
     s, theta = sp.symbols("s theta", real=True)
-    sd, thd = sp.symbols("sd thd", real=True)
+    X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
+    ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
+
+    J_pris_1 = (s * ex + X).diff(s)
+    assert J_pris_1 == ex
+
+    x_rev_1 = rot(ez, theta) * X
+    rev_err = sp.simplify(x_rev_1.diff(theta) - ez.cross(x_rev_1))
+    assert rev_err == sp.zeros(3, 1)
+
+    # 2) Multi-joint composition is pure program logic (no whole-body symbolic diff!)
     m1, m2, L = sp.symbols("m_1 m_2 L", positive=True)
-    fx1, fy1, fx2, fy2 = sp.symbols("f_1x f_1y f_2x f_2y", real=True)
+    chain = [
+        {"type": "pris", "q": s,     "u": ex, "m": m1, "X": sp.Matrix([0, 0, 0])},
+        {"type": "rev",  "q": theta, "u": ez, "m": m2, "X": sp.Matrix([0, -L, 0])},
+    ]
 
-    q = sp.Matrix([s, theta])
-    qdot = sp.Matrix([sd, thd])
+    R, p = sp.eye(3), sp.zeros(3, 1)
+    joints, x_w = [], []
+    for j in chain:
+        o_w, u_w = p, R * j["u"]
+        if j["type"] == "pris":
+            p = p + j["q"] * u_w
+        elif j["type"] == "rev":
+            R = R * rot(j["u"], j["q"])
+        joints.append((j["type"], o_w, u_w))
+        x_w.append(sp.simplify(p + R * j["X"]))
 
-    # Human input: ONLY the 2-line forward map (slider along X + pendulum rotating around Z)
-    x1 = sp.Matrix([s, 0, 0])
-    x2 = sp.Matrix([s + L * sp.sin(theta), -L * sp.cos(theta), 0])
+    n = len(chain)
+    M = sp.zeros(n, n)
+    J_all = []
+    for k, j in enumerate(chain):
+        Jk = sp.zeros(3, n)
+        for a in range(k + 1):
+            jtype, o_w, u_w = joints[a]
+            Jk[:, a] = u_w if jtype == "pris" else u_w.cross(x_w[k] - o_w)
+        Jk = sp.simplify(Jk)
+        J_all.append(Jk)
+        M += sp.simplify(j["m"] * Jk.T * Jk)
+    M = sp.simplify(M)
 
-    # Everything below is 100% automatic differentiation:
-    J1 = x1.jacobian(q)
-    J2 = x2.jacobian(q)
-
-    # Pullback of Euclidean forces
-    f1 = sp.Matrix([fx1, fy1, 0])
-    f2 = sp.Matrix([fx2, fy2, 0])
-    tau = sp.simplify(J1.T * f1 + J2.T * f2)
-
-    # Coupled mass matrix M(q) = J1^T (m1 I) J1 + J2^T (m2 I) J2
-    M = sp.simplify(m1 * J1.T * J1 + m2 * J2.T * J2)
-
-    # 2nd-order curvature term Jdot * qdot for link 2
-    J2_dot_qdot = sp.simplify((J2 * qdot).jacobian(q) * qdot)
-
-    # Projection of curvature term onto parameter space: J2^T (m2 J2dot*qdot)
-    c_proj = sp.simplify(m2 * J2.T * J2_dot_qdot)
+    # Cross-check programmatic J^(2) against direct differentiation just to assert exact equivalence
+    assert sp.simplify(J_all[1] - x_w[1].jacobian(sp.Matrix([s, theta]))) == sp.zeros(3, 2)
 
     outputs = [
-        ("J^(1)", J1),
-        ("J^(2)", J2),
-        ("tau = J^T f", tau),
-        ("M(s, theta)", M),
-        ("Jdot^(2) * qdot", J2_dot_qdot),
-        ("J^T W (Jdot * qdot)", c_proj),
+        ("J_pris (single joint)", J_pris_1),
+        ("d(R_z X)/dtheta - e_z x (R_z X)", rev_err),
+        ("J^(2) (programmatic)", J_all[1]),
+        ("M(s, theta) (programmatic)", M),
     ]
     for name, expr in outputs:
         print(f"\n[{name}]")

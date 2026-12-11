@@ -34,10 +34,11 @@
 
   <header class="hero">
     <span class="eyebrow">主教程第 3 章 · 配套细节子页面</span>
-    <h1>铰链体（Articulated Body）的积木哲学：<br>人只定义 4 种基本副的复合，求导全部交给机器</h1>
+    <h1>铰链体（Articulated Body）的积木哲学：<br>单个基本副的数学一次算清，多副组合全靠程序拼装</h1>
     <p class="hero-lead">
       在<a href="../#ch3" style="color:var(--c-q); font-weight:600; text-decoration:none;">主教程</a>里，整台机器人的 <strong>Rest Shape</strong> 是各连杆的不交并 $\Omega_0 = \bigsqcup_k \Omega_{0,k}$，运动学统一为 $x = x(q;\, X)$。
-      这一页同样回到第一性——只关心<strong>目标是什么、缺少什么、怎么用 4 块原子积木搭出前向映射</strong>；至于复合之后的一阶导数、拉回力矩与耦合质量矩阵，全部跳过手推、直接交给机器自动生成并看结果。
+      这一页同样回到第一性——并点透 <strong>MuJoCo / Pinocchio 等现代引擎的真实工程分工</strong>：
+      <strong>符号求导（SymPy）只用来一次性解决单个原子副的局部数学</strong>；至于多个副如何组合出任意复杂的机器人，<strong>没必要对整机做符号展开，直接由程序沿树结构通用拼装</strong>。
     </p>
   </header>
 
@@ -216,45 +217,46 @@
   <!-- SECTION 3: WORKED EXAMPLE — PRISMATIC + REVOLUTE COMPOSABILITY -->
   <section class="chapter" id="a-pr">
     <div class="chapter-num">Detail 03</div>
-    <h2>剖析一次完整组合：人只写 2 行“移动副 + 转动副”映射，动力学自动长出来</h2>
+    <h2>剖析一次完整组合：单副求导一次算清，多副组合直接用程序拼出来（MuJoCo 做法）</h2>
 
     <div class="fp-strip">
       <div class="fp-card">
         <div class="fp-label">1. 我的目标</div>
-        <div class="fp-text">把移动副（滑块 $s$）和转动副（摆臂 $\theta$）拼成一个 2 自由度系统，拿到它的全套动力学。</div>
+        <div class="fp-text">把移动副（滑块 $s$）和转动副（摆臂 $\theta$）拼成 2 自由度系统，拿到它的 $J$、$\tau$ 与耦合质量矩阵 $M(s, \theta)$。</div>
       </div>
       <div class="fp-card missing">
         <div class="fp-label">2. 缺少什么</div>
-        <div class="fp-text">两块连杆在统一自由度 $q = [s,\; \theta]^T$ 下的前向几何映射 $x(q;\, X)$。</div>
+        <div class="fp-text"><strong>并不是</strong>要为“移动+转动”这种特定组合重做一次符号求导——如果每换一种拼法都要用 SymPy 重推整机，积木组合性就毫无意义了。</div>
       </div>
       <div class="fp-card action">
         <div class="fp-label">3. 所以我怎么做</div>
-        <div class="fp-text">人类只做一件事：用矩阵复合写下 $x^{(1)}(s)$ 与 $x^{(2)}(s, \theta)$；剩下的 $J$、$\tau$、耦合质量矩阵 $M(s,\theta)$ 与 $\dot{J}\dot{q}$ <strong>全部跳过手算，交给 SymPy 一键生成</strong>！</div>
+        <div class="fp-text"><strong>SymPy 只解决单个原子副的局部数学</strong>（移动副 $\to u$，转动副 $\to u\times r$）；多副组合直接写成通用的程序循环，按树结构实时拼出 $J$ 与 $M(q)$——这正是 MuJoCo 的做法。</div>
       </div>
     </div>
 
     <p>
-      人类只需要给出这两行前向几何复合（滑块沿世界 $X$ 轴移动 $s$，摆臂挂在滑块上绕 $Z$ 轴转动 $\theta$，记质点局部偏置经旋转后为 $r = R_z(\theta)X$）：
+      把单副数学与程序化组合彻底解耦为两层：
+    </p>
+    <ul>
+      <li><strong>① 单副数学（SymPy 一次性算清，封进原子副模板）</strong>：移动副沿轴 $u$ 的局部前推列就是 $u$；转动副绕轴 $u$ 的局部前推列就是 $u \times r$（自由副的 $[I_3, -[r]_\times]$ 已在单刚体子页算清）。</li>
+      <li><strong>② 多副组合（纯程序循环，整机零符号求导）</strong>：对任意关节序列 <code>[Prismatic(e_x, s), Revolute(e_z, θ)]</code>，程序只需从根到叶累乘位姿变换 $T_k = T_{k-1} T_k(q_k)$，顺手把每个祖先关节的局部轴 $u_w$ 与原点 $o_w$ 转到世界坐标系，直接填出 $J^{(k)}$ 的每一列，再求和即得 $\tau = \sum (J^{(k)})^T f^{(k)}$ 与 $M(q) = \sum (J^{(k)})^T W_k J^{(k)}$！</li>
+    </ul>
+    <p>
+      用这套通用程序跑一下「移动副 + 转动副」（摆臂质心局部偏置 $[0, -L, 0]^T$），立刻得到最终结果：
     </p>
     <div class="math-card highlight">
-      $$x^{(1)}(s;\, X) = s\,e_x + X, \qquad x^{(2)}(s, \theta;\, X) = s\,e_x + R_z(\theta)\, X$$
-    </div>
-    <p>
-      <strong>人类工作到此为止。</strong>把这两行映射交给自动微分（链式法则的正向<strong>前推</strong>与反向<strong>拉回</strong>），再按欧式可加性把两块连杆的贡献直接相加，我们直接拿到并使用最终结果（记摆臂质心 $r_c = [L\sin\theta,\; -L\cos\theta,\; 0]^T$，故 $-r_{cy} = L\cos\theta$）：
-    </p>
-    <div class="math-card">
       $$J^{(1)} = \begin{bmatrix} e_x & 0 \end{bmatrix}, \qquad J^{(2)} = \begin{bmatrix} e_x & e_z \times r \end{bmatrix}, \qquad M(s, \theta) = \begin{bmatrix} m_1 + m_2 & m_2 L\cos\theta \\ m_2 L\cos\theta & m_2 L^2 \end{bmatrix}$$
       <div class="math-note">
         <strong>只看结果的三个核心直觉：</strong><br>
-        ① <strong>正向传播（前推）</strong>：滑块速度 $\dot{s}\,e_x$ 自动叠进摆臂，所以 $J^{(2)}$ 两列均非零；<br>
-        ② <strong>反向传播（拉回）</strong>：摆臂上的外力沿 $(J^{(2)})^T$ 一路流回父节点滑块，而滑块上的力因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点；<br>
-        ③ <strong>动态耦合自动长出</strong>：非对角项 $M_{12} = m_2 L\cos\theta$ 不是人硬凑的——仅仅因为映射做了复合，$J^T W J$ 自动就长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部耦合！
+        ① <strong>正向传播（前推）</strong>：程序把祖先关节 $1$ 的移动列 $e_x$ 直接填进子连杆 $2$ 的 $J^{(2)}$，滑块速度自动叠进摆臂；<br>
+        ② <strong>反向传播（拉回）</strong>：摆臂外力沿 $(J^{(2)})^T$ 自动流回父节点滑块，而滑块外力因为 $J^{(1)}$ 第 2 列为 $0$，不会流向子节点；<br>
+        ③ <strong>动态耦合自动长出</strong>：非对角项 $M_{12} = m_2 L\cos\theta$ 根本不需要手推——程序把两段连杆的 $(J^{(k)})^T W_k J^{(k)}$ 相加，就自动长出了“推滑块→摆臂甩起、甩摆臂→滑块反冲”的全部动态耦合！
       </div>
     </div>
 
     <div class="sympy-card collapsed" id="sympy-pr-rev">
       <div class="sympy-header">
-        <div class="sympy-title"><span class="sympy-badge">SymPy 自动求导 3</span> 只写 2 行 $x^{(1)}, x^{(2)}$，一键生成 $J$、$\tau$、耦合 $M(s, \theta)$ 与 $\dot{J}\dot{q}$</div>
+        <div class="sympy-title"><span class="sympy-badge">单副 SymPy + 程序组合</span> SymPy 只算单个原子副，多副由 15 行通用程序拼装（MuJoCo 架构）</div>
         <div class="sympy-actions">
           <button class="sympy-btn sympy-toggle" type="button" aria-expanded="false">▸ 展开代码</button>
           <button class="sympy-btn sympy-run" type="button">▶ 运行 SymPy</button>
@@ -265,39 +267,67 @@
       <div class="sympy-body">
       <textarea class="sympy-code" spellcheck="false">import sympy as sp
 
+def skew(v):
+    return sp.Matrix([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+
+def rot(u, th):
+    K = skew(u)
+    return sp.eye(3) + sp.sin(th) * K + (1 - sp.cos(th)) * K * K
+
+# 1) SymPy solves ONLY a single atomic joint (1 DOF at a time)
 s, theta = sp.symbols("s theta", real=True)
-sd, thd = sp.symbols(r"\dot{s} \dot{\theta}", real=True)
+X = sp.Matrix(sp.symbols("X_x X_y X_z", real=True))
+ex, ez = sp.Matrix([1, 0, 0]), sp.Matrix([0, 0, 1])
+
+J_pris_1 = (s * ex + X).diff(s)                                # -> e_x
+x_rev_1 = rot(ez, theta) * X
+rev_err = sp.simplify(x_rev_1.diff(theta) - ez.cross(x_rev_1)) # -> 0 (confirms u x r)
+
+# 2) Multi-joint composition is pure program logic (MuJoCo style — zero whole-body diff!)
 m1, m2, L = sp.symbols("m_1 m_2 L", positive=True)
-fx1, fy1, fx2, fy2 = sp.symbols("f_{1x} f_{1y} f_{2x} f_{2y}", real=True)
-q = sp.Matrix([s, theta])
-qdot = sp.Matrix([sd, thd])
+chain = [
+    {"type": "pris", "q": s,     "u": ex, "m": m1, "X": sp.Matrix([0, 0, 0])},
+    {"type": "rev",  "q": theta, "u": ez, "m": m2, "X": sp.Matrix([0, -L, 0])},
+]
 
-# [Human input] ONLY the 2-line forward map (try editing x2 and re-running!)
-x1 = sp.Matrix([s, 0, 0])
-x2 = sp.Matrix([s + L * sp.sin(theta), -L * sp.cos(theta), 0])
+R, p = sp.eye(3), sp.zeros(3, 1)
+joints, x_w = [], []
+for j in chain:
+    o_w, u_w = p, R * j["u"]
+    if j["type"] == "pris":
+        p = p + j["q"] * u_w
+    elif j["type"] == "rev":
+        R = R * rot(j["u"], j["q"])
+    joints.append((j["type"], o_w, u_w))
+    x_w.append(sp.simplify(p + R * j["X"]))
 
-# [Machine work] Everything below is 100% automatic differentiation
-J1 = x1.jacobian(q)
-J2 = x2.jacobian(q)
-tau = sp.simplify(J1.T * sp.Matrix([fx1, fy1, 0]) + J2.T * sp.Matrix([fx2, fy2, 0]))
-M = sp.simplify(m1 * J1.T * J1 + m2 * J2.T * J2)
-J2_dot_qdot = sp.simplify((J2 * qdot).jacobian(q) * qdot)
+n = len(chain)
+M = sp.zeros(n, n)
+J_all = []
+for k, j in enumerate(chain):
+    Jk = sp.zeros(3, n)
+    for a in range(k + 1):
+        jtype, o_w, u_w = joints[a]
+        Jk[:, a] = u_w if jtype == "pris" else u_w.cross(x_w[k] - o_w)
+    Jk = sp.simplify(Jk)
+    J_all.append(Jk)
+    M += sp.simplify(j["m"] * Jk.T * Jk)
 
 OUT = [
-    (r"J^{(2)}", J2),
-    (r"\tau = J^T f", tau),
-    (r"M(s, \theta)", M),
-    (r"\dot{J}^{(2)}\dot{q}", J2_dot_qdot),
+    (r"J_{\text{pris}}^{\text{1-joint}}", J_pris_1),
+    (r"\frac{\partial (R_z X)}{\partial \theta} - e_z \times (R_z X)", rev_err),
+    (r"J^{(2)}", J_all[1]),
+    (r"M(s, \theta)", sp.simplify(M)),
 ]
 for k, v in OUT:
     print(k, "=", v)</textarea>
-      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可在浏览器实时运行——试着修改 <code>x2</code>（例如加一个偏置或改关节轴），看 <code>M(q)</code> 实时重算！</div>
+      <div class="sympy-status">默认零网络加载，展示预验证输出；点右上角可在线运行——试着往 <code>chain</code> 列表再加一个转动副或移动副，全程无需重写任何求导代码，程序自动拼出新 $J$ 与 $M(q)$！</div>
       <div class="sympy-output">
-        <div class="sympy-out-badge">预验证 SymPy 输出（离线可读）</div>
+        <div class="sympy-out-badge">预验证输出（离线可读）</div>
+        <div class="sympy-eq-row">$$J_{\text{pris}}^{\text{1-joint}} = \left[\begin{matrix}1\\0\\0\end{matrix}\right]$$</div>
+        <div class="sympy-eq-row">$$\frac{\partial (R_z X)}{\partial \theta} - e_z \times (R_z X) = \left[\begin{matrix}0\\0\\0\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$J^{(2)} = \left[\begin{matrix}1 & L \cos{\left(\theta \right)}\\0 & L \sin{\left(\theta \right)}\\0 & 0\end{matrix}\right]$$</div>
-        <div class="sympy-eq-row">$$\tau = J^T f = \left[\begin{matrix}f_{1x} + f_{2x}\\L \left(f_{2x} \cos{\left(\theta \right)} + f_{2y} \sin{\left(\theta \right)}\right)\end{matrix}\right]$$</div>
         <div class="sympy-eq-row">$$M(s, \theta) = \left[\begin{matrix}m_{1} + m_{2} & L m_{2} \cos{\left(\theta \right)}\\L m_{2} \cos{\left(\theta \right)} & L^{2} m_{2}\end{matrix}\right]$$</div>
-        <div class="sympy-eq-row">$$\dot{J}^{(2)}\dot{q} = \left[\begin{matrix}- L \dot{\theta}^{2} \sin{\left(\theta \right)}\\L \dot{\theta}^{2} \cos{\left(\theta \right)}\\0\end{matrix}\right]$$</div>
       </div>
       </div>
     </div>
@@ -389,8 +419,9 @@ for k, v in OUT:
       </table>
     </div>
     <div class="callout amber">
-      <span class="callout-title">工程边界提示：小模块用 SymPy 展开，大树用计算图 AD（$O(N)$ 前推/拉回）</span>
-      2–6 自由度的小机构可以直接交给 SymPy 展开成闭式符号公式；当自由度达到几十上百（例如全身人形机器人）时，展开成符号多项式会表达式爆炸，工业引擎会保留树状计算图，直接在图上做自动微分（JVP/VJP 或 $O(N)$ 树递推）——<strong>数学结果与上表 100% 等价，只是不把链式法则硬展开。</strong>
+      <span class="callout-title">工程架构边界（MuJoCo / Pinocchio 原则）：符号工具只管单个副，整机永远程序化组合</span>
+      试图用 SymPy 把十几个甚至几十个关节展开成一条巨型闭式公式没有任何工程意义——既破坏模块化又会表达式爆炸。
+      真实物理引擎（如 MuJoCo、Pinocchio、Genesis）的做法极其统一：<strong>只把上面 4 种原子副的局部数学一次实现好</strong>，运行期直接用一段固定程序沿运动学树做前向传播（FK / 组装 $J$）与反向拉回（$O(N)$ 递推）——<strong>无论机器人有 2 个还是 100 个关节，引擎代码一行不变。</strong>
     </div>
   </section>
 
