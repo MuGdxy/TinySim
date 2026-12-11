@@ -386,6 +386,20 @@ label.chk {
   white-space: pre;
 }
 
+.inline-formula {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--c-q);
+  border-radius: 8px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.inline-formula .katex-display {
+  margin: 4px 0;
+}
+
 .matrix-box {
   background: #fbfcfe;
   border: 1px solid var(--border);

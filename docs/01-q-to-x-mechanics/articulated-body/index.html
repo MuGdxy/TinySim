@@ -11,7 +11,7 @@
   <script defer src="../../vendor/katex/auto-render.min.js"></script>
   <script defer data-manual src="../../vendor/prism/prism-core.min.js"></script>
   <script defer src="../../vendor/prism/prism-python.min.js"></script>
-  <script defer src="detail.js?v=3"></script>
+  <script defer src="detail.js?v=4"></script>
   <script defer src="../sympy-runner.js"></script>
 </head>
 <body>
@@ -290,60 +290,148 @@
       </li>
     </ul>
     <p>
-      把这两个单副接口直接填入第一步的通用模板（含安装位姿 $(R_{12}, t_{12})$）：
+      把这两个单副接口按嵌套层次依次填入第一步的通用模板（含固定副安装位姿 $(R_{12}, t_{12})$），每一层嵌套公式右侧配有独立的交互式 3D 图示：
     </p>
-    <div class="math-card">
-      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:2px;">① 移动副（轴 $u_1$）$\to$ 固定副 $(R_{12}, t_{12})$ $\to$ 转动副（局部轴 $u_2$）：</div>
-      $$J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \qquad
-      J^{(2)} = \begin{bmatrix} u_1 & I_3\,R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_1 & u_2^w \times r \end{bmatrix}$$
-      <div style="text-align:left; font-size:13.5px; font-weight:700; color:var(--ink-muted); margin:10px 0 2px;">② 转动副（轴 $u_1$，记 $R_1 = \operatorname{Rot}(u_1, \theta)$）$\to$ 固定副 $(R_{12}, t_{12})$ $\to$ 移动副（局部轴 $u_2$）：</div>
-      $$J^{(1)} = \begin{bmatrix} u_1 \times (R_1 X) & 0 \end{bmatrix}, \qquad
-      J^{(2)} = \begin{bmatrix} u_1 \times (R_1 z) & R_1 R_{12}\,u_2 \end{bmatrix} = \begin{bmatrix} u_1 \times r^{(2)} & u_2^w \end{bmatrix}$$
-      <div class="math-note">
-        情形 ① 中，世界系子转轴 $u_2^w = R_{12} u_2$，相对关节 2 锚点 $o_2 = s\,u_1 + t_{12}$ 的向量 $r = R_{12} r_{\text{local}} = x^{(2)} - o_2$；情形 ② 中，安装偏置 $t_{12}$ 自动计入上游旋转臂 $r^{(2)} = R_1 z = R_1(R_{12}(X + s\,u_2) + t_{12})$，且世界系滑移轴 $u_2^w = R_1 R_{12} u_2$。
+
+    <!-- NESTING CARD 1: PRISMATIC + FIXED -->
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">3D 图示 1</span> ① 移动副 + 固定副（$\phi_{\text{pris}} \circ \phi_{\text{fixed}, 2}$）</div>
+        <div class="demo-hint">调节滑移 $s$ 与固定副 $(R_{12}, t_{12})$，观察安装座随滑块整体平动、固定副不增 $J$ 的列</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:320px; cursor:grab;">
+          <canvas id="ad-m1"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="inline-formula">
+            $$x = \phi_{\text{pris}}\big(s;\, \phi_{\text{fixed}, 2}(X)\big)$$
+            $$J = \begin{bmatrix} u_1 \end{bmatrix}, \qquad o_2 = s\,u_1 + t_{12}$$
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm1-vq1">0.30</span></div>
+            <input type="range" id="adm1-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm1-vt">0.70</span></div>
+            <input type="range" id="adm1-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm1-vr">0.55</span></div>
+            <input type="range" id="adm1-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          </div>
+          <div class="readout" id="adm1-readout"></div>
+        </div>
       </div>
     </div>
 
+    <!-- NESTING CARD 2: FIXED + REVOLUTE -->
     <div class="demo-card">
       <div class="demo-header">
-        <div class="demo-title"><span class="demo-badge">3D 图式</span> 逐层拆解嵌套：移动+固定 / 固定+转动 / 移动+固定+转动</div>
-        <div class="demo-hint">切换各层嵌套，调节 $s$、安装偏置 $t_{12}$、安装倾角 $R_{12}$ 与 $\theta$，观察每一层如何传递锚点、轴向与导数（拖拽旋转 3D 视角）</div>
+        <div class="demo-title"><span class="demo-badge">3D 图示 2</span> ② 固定副 + 转动副（$\phi_{\text{fixed}, 2} \circ \phi_{\text{rev}}$）</div>
+        <div class="demo-hint">调节安装偏置 $t_{12}$、倾角 $R_{12}$ 与转角 $\theta$，观察固定副如何把局部转轴 $u_2$ 旋成世界轴 $u_2^w = R_{12} u_2$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:375px; cursor:grab;">
-          <canvas id="ad-mount"></canvas>
+        <div class="canvas-wrap" style="height:320px; cursor:grab;">
+          <canvas id="ad-m2"></canvas>
         </div>
         <div class="controls-panel">
-          <div class="btn-group">
-            <button class="btn" id="adm-pf">① 移动 + 固定</button>
-            <button class="btn" id="adm-fr">② 固定 + 转动</button>
-            <button class="btn active" id="adm-pfr">③ 移动 + 固定 + 转动</button>
-            <button class="btn purple" id="adm-rfp">④ 转动 + 固定 + 移动</button>
+          <div class="inline-formula">
+            $$x = \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)$$
+            $$J = \begin{bmatrix} R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_2^w \times r \end{bmatrix}$$
           </div>
-          <div class="control-row" id="adm-rq1">
-            <div class="control-label"><span id="adm-lq1">移动副滑移 s</span><span class="control-val" id="adm-vq1">0.30</span></div>
-            <input type="range" id="adm-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
+          <div class="control-row">
+            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm2-vt">0.70</span></div>
+            <input type="range" id="adm2-t" min="0.0" max="1.0" step="0.05" value="0.70">
           </div>
-          <div class="control-row" id="adm-rt">
-            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$（安装位置）</span><span class="control-val" id="adm-vt">0.70</span></div>
-            <input type="range" id="adm-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          <div class="control-row">
+            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm2-vr">0.55</span></div>
+            <input type="range" id="adm2-r" min="-1.2" max="1.2" step="0.05" value="0.55">
           </div>
-          <div class="control-row" id="adm-rr">
-            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（安装朝向 $R_{12}$）</span><span class="control-val" id="adm-vr">0.55</span></div>
-            <input type="range" id="adm-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          <div class="control-row">
+            <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm2-vq2">0.65</span></div>
+            <input type="range" id="adm2-q2" min="-1.4" max="1.4" step="0.05" value="0.65">
           </div>
-          <div class="control-row" id="adm-rq2">
-            <div class="control-label"><span id="adm-lq2">转动副转角 θ (rad)</span><span class="control-val" id="adm-vq2">0.65</span></div>
-            <input type="range" id="adm-q2" min="-1.4" max="1.4" step="0.05" value="0.65">
+          <div class="readout" id="adm2-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NESTING CARD 3: PRISMATIC + FIXED + REVOLUTE -->
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">3D 图示 3</span> ③ 移动副 + 固定副 + 转动副（完整 2 自由度嵌套）</div>
+        <div class="demo-hint">同时调节全部 4 个参数，观察两列雅可比 $J^{(2)}_{:,1} = u_1$ 与 $J^{(2)}_{:,2} = u_2^w \times r$</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:355px; cursor:grab;">
+          <canvas id="ad-m3"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="inline-formula">
+            $$x^{(2)} = \phi_{\text{pris}}\Big(s;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)\Big)$$
+            $$J^{(1)} = \begin{bmatrix} u_1 & 0 \end{bmatrix}, \quad J^{(2)} = \begin{bmatrix} u_1 & u_2^w \times r \end{bmatrix}$$
           </div>
-          <div class="readout" id="adm-readout"></div>
+          <div class="control-row">
+            <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm3-vq1">0.30</span></div>
+            <input type="range" id="adm3-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm3-vt">0.70</span></div>
+            <input type="range" id="adm3-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm3-vr">0.55</span></div>
+            <input type="range" id="adm3-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm3-vq2">0.65</span></div>
+            <input type="range" id="adm3-q2" min="-1.4" max="1.4" step="0.05" value="0.65">
+          </div>
+          <div class="readout" id="adm3-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NESTING CARD 4: REVOLUTE + FIXED + PRISMATIC (REVERSE ORDER) -->
+    <div class="demo-card">
+      <div class="demo-header">
+        <div class="demo-title"><span class="demo-badge">3D 图示 4</span> ④ 反向组合：转动副 + 固定副 + 移动副</div>
+        <div class="demo-hint">对比调换上下游顺序：偏置 $t_{12}$ 拉长上游旋转臂 $r^{(2)} = R_1 z$，且 $R_1 R_{12}$ 旋转下游滑移轴 $u_2^w$</div>
+      </div>
+      <div class="demo-body">
+        <div class="canvas-wrap" style="height:355px; cursor:grab;">
+          <canvas id="ad-m4"></canvas>
+        </div>
+        <div class="controls-panel">
+          <div class="inline-formula">
+            $$x^{(2)} = \phi_{\text{rev}}\Big(\theta;\; \phi_{\text{fixed}, 2}\big(\phi_{\text{pris}}(s;\, X)\big)\Big)$$
+            $$J^{(1)} = \begin{bmatrix} u_1\times(R_1 X) & 0 \end{bmatrix}, \quad J^{(2)} = \begin{bmatrix} u_1\times r^{(2)} & u_2^w \end{bmatrix}$$
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm4-vq1">0.35</span></div>
+            <input type="range" id="adm4-q1" min="-1.0" max="1.0" step="0.05" value="0.35">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm4-vt">0.70</span></div>
+            <input type="range" id="adm4-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm4-vr">0.55</span></div>
+            <input type="range" id="adm4-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          </div>
+          <div class="control-row">
+            <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm4-vq2">0.55</span></div>
+            <input type="range" id="adm4-q2" min="-1.4" max="1.4" step="0.05" value="0.55">
+          </div>
+          <div class="readout" id="adm4-readout"></div>
         </div>
       </div>
     </div>
 
     <h3>第三步：动力学拉回（叶 $\to$ 根）与耦合质量矩阵</h3>
     <p>
-      以<strong>情形 ①（移动副 $\to$ 固定副 $\to$ 转动副，$q = [s,\; \theta]^T$）</strong>为例：与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对关节 2 锚点的向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕世界系转轴 $u_2^w$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
+      以<strong>图示 3（移动副 $\to$ 固定副 $\to$ 转动副，$q = [s,\; \theta]^T$）</strong>为例：与运动学相反，动力学拉回<strong>从叶到根累加</strong>（对应神经网络的 Forward 与 Backprop）。把欧式外力 $f^{(1)}, f^{(2)}$ 与质量项沿 $(J^{(k)})^T$ 拉回并按两段连杆相加（记连杆 2 总质量 $m_2$、质心相对关节 2 锚点的向量 $r_c = \frac{1}{m_2}\sum m_j r_j$、绕世界系转轴 $u_2^w$ 的转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
     </p>
     <div class="math-card">
       $$\tau = (J^{(1)})^T f^{(1)} + (J^{(2)})^T f^{(2)}
