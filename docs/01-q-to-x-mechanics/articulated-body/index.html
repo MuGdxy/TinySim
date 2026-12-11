@@ -498,55 +498,54 @@
       </div>
     </div>
 
-    <h3>第三步：从标量极小化到单层拉回（$\text{sub}(j) \to j$）</h3>
+    <h3>第三步：从标量极小化到单层拉回（$\Omega_{\text{sub}(j)} \to j$）</h3>
     <p>
-      拿到前向嵌套映射 $x_i(q)$ 之后，按欧式距离最短原则求解动力学，本质上是求一个标量目标函数 $E\big(x(q)\big)$ 的极小值（例如离散时间下的 $E(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2 + U(x(q))$），这需要令它对每个关节自由度 $q_j$ 的偏导数为 $0$。
-    </p>
-    <p>
-      记每个质点在欧式空间的梯度为 $g_{x, i} \equiv \frac{\partial E}{\partial x_i} \in \mathbb{R}^3$。对复合函数 $E\big(x(q)\big)$ 直接应用多元链式法则，并注意到只有下游子树 $\text{sub}(j)$ 中的质点受 $q_j$ 影响（其余质点满足 $\frac{\partial x_i}{\partial q_j} = 0$）：
+      拿到前向嵌套映射 $x(q;\, X)$ 之后，按欧式距离最短原则求解动力学，本质上是求一个定义在 Rest Shape $\Omega_0 = \bigsqcup_k \Omega_{0, k}$ 上的标量积分目标的极小值（记单位质量能量密度为 $e(x)$，例如离散时间下的 $e(x) = \frac{1}{2\tilde{h}^2}\|x - \tilde{x}(X)\|^2 + u(x)$）：
+      $$E(q) = \int_{\Omega_0} e\big(x(q;\, X)\big)\, dm(X)$$
+      极小值点满足一阶最优条件 $\frac{\partial E}{\partial q_j} = 0$。记单位质量的欧式梯度为 $g_x(X) \equiv \nabla_x e\big(x(q;\, X)\big) \in \mathbb{R}^3$，并记 $\Omega_{\text{sub}(j)} \subset \Omega_0$ 为关节 $j$ 的整棵下游子树所占的参考区域。对复合函数 $E(q)$ 应用多元链式法则（只有 $X \in \Omega_{\text{sub}(j)}$ 受 $q_j$ 影响，其余区域 $\frac{\partial x}{\partial q_j} = 0$）：
     </p>
     <div class="math-card highlight">
-      $$\frac{\partial E}{\partial q_j} = \sum_{i \in \Omega_0} \left(\frac{\partial x_i}{\partial q_j}\right)^T \frac{\partial E}{\partial x_i} = \sum_{i \in \text{sub}(j)} J_{i, j}^T\, g_{x, i}$$
+      $$\frac{\partial E}{\partial q_j} = \int_{\Omega_0} \left(\frac{\partial x(q;\, X)}{\partial q_j}\right)^T g_x(X)\, dm(X) = \int_{\Omega_{\text{sub}(j)}} J_j(q;\, X)^T g_x(X)\, dm(X)$$
       <div class="math-note">
-        转置乘法 $J^T g_x$ 即所谓<strong>拉回（Pullback）</strong>——它就是对标量目标 $E(x(q))$ 求梯度时的多元链式法则。
+        转置乘法 $J^T g_x$ 即所谓<strong>拉回（Pullback）</strong>——它就是对标量目标 $E(q)$ 求梯度时的多元链式法则。
       </div>
     </div>
     <p>
-      设关节 $j$ 有唯一子节点 $c$（多个子节点只需对各子节点求和），则 $\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$。为了避免对每个父关节重复遍历整棵子树（$O(N^2)$），沿单层嵌套 $x = \phi_j(q_j;\, z)$、$z = R_{jc}\, y + t_{jc}$ 从叶到根反向传一层，即可 $O(N)$ 一次算完全部梯度：
+      设关节 $j$ 有唯一子节点 $c$（多个子节点只需对各子节点求和），则参考区域满足单层不交分解 $\Omega_{\text{sub}(j)} = \Omega_{0, j} \sqcup \Omega_{\text{sub}(c)}$。沿单层嵌套 $x = \phi_j(q_j;\, z)$、$z = R_{jc}\, y + t_{jc}$ 从叶到根反向传一层，即可 $O(N)$ 一次算完全部梯度：
     </p>
     <div class="math-card highlight">
       $$\begin{aligned}
       g_z &= \left(\frac{\partial \phi_j}{\partial z}\right)^T g_x, \qquad g_y = R_{jc}^T\, g_z \\[8pt]
-      \frac{\partial E}{\partial q_j} &= \sum_{i \in \text{link}(j)} J_{i, j}^T\, g_{x, i} \;+\; \sum_{i \in \text{sub}(c)} J_{i, j}^T\, g_{x, i}
+      \frac{\partial E}{\partial q_j} &= \int_{\Omega_{0, j}} J_j(q;\, X)^T g_x(X)\, dm(X) \;+\; \int_{\Omega_{\text{sub}(c)}} J_j(q;\, X)^T g_x(X)\, dm(X)
       \end{aligned}$$
     </div>
     <p>
-      上述梯度直接给出外力拉回与质量矩阵（记质点 $i$ 的质量为 $m_i$）：
+      上述梯度直接给出外力拉回与质量矩阵：
     </p>
     <ul>
-      <li><strong>外力拉回</strong>：当势能为外力功 $U = -\sum_i f_i^T x_i$ 时，$g_{x, i} = -f_i$，于是广义力为 $\tau_j = \sum_{i\in\text{sub}(j)} J_{i, j}^T f_i$。</li>
-      <li><strong>质量矩阵 $M$</strong>：只看惯性项 $E_{\text{inert}}(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2$，其欧式梯度为 $g_{x, i} = \frac{m_i}{\tilde{h}^2}(x_i - \tilde{x}_i)$。对一阶导 $\frac{\partial E_{\text{inert}}}{\partial q_j} = \frac{1}{\tilde{h}^2}\sum_{i\in\text{sub}(j)} m_i\, J_{i, j}^T (x_i - \tilde{x}_i)$ 再关于 $q_k$ 求一次偏导（乘积法则，且 $\frac{\partial x_i}{\partial q_k} = J_{i, k}$ 只在 $i \in \text{sub}(k)$ 上非零）：
+      <li><strong>外力拉回</strong>：当外力势能密度为 $u(x) = -a_{\text{ext}}(X)^T x$（作用在质量微元上的外力为 $df(X) = a_{\text{ext}}(X)\,dm(X)$）时，$g_x(X) = -a_{\text{ext}}(X)$，广义力为 $\tau_j = \int_{\Omega_{\text{sub}(j)}} J_j(q;\, X)^T df(X)$。</li>
+      <li><strong>质量矩阵 $M$</strong>：对惯性项 $E_{\text{inert}}(q) = \frac{1}{2\tilde{h}^2}\int_{\Omega_0}\|x(q;\, X) - \tilde{x}(X)\|^2 dm(X)$，其单位质量欧式梯度为 $g_x^{\text{inert}}(X) = \frac{1}{\tilde{h}^2}\big(x(q;\, X) - \tilde{x}(X)\big)$。对一阶导 $\frac{\partial E_{\text{inert}}}{\partial q_j} = \frac{1}{\tilde{h}^2}\int_{\Omega_{\text{sub}(j)}} J_j^T (x - \tilde{x})\, dm(X)$ 再关于 $q_k$ 求一次偏导（乘积法则，且 $\frac{\partial x}{\partial q_k} = J_k$ 只在 $X \in \Omega_{\text{sub}(k)}$ 上非零）：
       </li>
     </ul>
     <div class="math-card">
       $$\frac{\partial^2 E_{\text{inert}}}{\partial q_j \partial q_k}
-      = \frac{1}{\tilde{h}^2}\underbrace{\sum_{i \in \text{sub}(j) \cap \text{sub}(k)} m_i\, J_{i, j}^T J_{i, k}}_{M_{jk}}
-      \;+\; \underbrace{\sum_{i \in \text{sub}(j) \cap \text{sub}(k)} \left(\frac{\partial J_{i, j}}{\partial q_k}\right)^T g_{x, i}}_{(H_{\text{geo}})_{jk}}$$
+      = \frac{1}{\tilde{h}^2}\underbrace{\int_{\Omega_{\text{sub}(j)} \cap \Omega_{\text{sub}(k)}} J_j(q;\, X)^T J_k(q;\, X)\, dm(X)}_{M_{jk}}
+      \;+\; \underbrace{\int_{\Omega_{\text{sub}(j)} \cap \Omega_{\text{sub}(k)}} \left(\frac{\partial J_j(q;\, X)}{\partial q_k}\right)^T g_x^{\text{inert}}(X)\, dm(X)}_{(H_{\text{geo}})_{jk}}$$
     </div>
     <p>
-      其中第一项系数 $M_{jk} = \sum_{i \in \text{sub}(j)\cap\text{sub}(k)} m_i\, J_{i, j}^T J_{i, k}$ 就是质量矩阵元素（第二项几何刚度 $H_{\text{geo}}$ 见 Detail 07）。分别取 $k = j$（$\text{sub}(j)\cap\text{sub}(j) = \text{link}(j) \sqcup \text{sub}(c)$）与 $k = c$（$\text{sub}(j)\cap\text{sub}(c) = \text{sub}(c)$），立刻得到单层质量矩阵递推：
+      第一项系数 $M_{jk} = \int_{\Omega_{\text{sub}(j)}\cap\Omega_{\text{sub}(k)}} J_j^T J_k\, dm(X)$ 即质量矩阵块（第二项几何刚度 $H_{\text{geo}}$ 见 Detail 07）。分别取 $k = j$（$\Omega_{\text{sub}(j)} = \Omega_{0, j} \sqcup \Omega_{\text{sub}(c)}$）与 $k = c$（$\Omega_{\text{sub}(j)}\cap\Omega_{\text{sub}(c)} = \Omega_{\text{sub}(c)}$），得到单层质量矩阵递推：
     </p>
     <div class="math-card">
       $$\begin{aligned}
-      M_{jj} &= \sum_{i \in \text{link}(j)} m_i\, J_{i, j}^T J_{i, j} \;+\; \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, j} \\[6pt]
-      M_{jc} &= \sum_{i \in \text{sub}(c)} m_i\, J_{i, j}^T J_{i, c}
+      M_{jj} &= \int_{\Omega_{0, j}} J_j^T J_j\, dm(X) \;+\; \int_{\Omega_{\text{sub}(c)}} J_j^T J_j\, dm(X) \\[6pt]
+      M_{jc} &= \int_{\Omega_{\text{sub}(c)}} J_j^T J_c\, dm(X)
       \end{aligned}$$
       <div class="math-note">
-        父节点对角惯量 $M_{jj}$ 叠加自身连杆与子子树 $\text{sub}(c)$；父子耦合块 $M_{jc}$ 只对交集 $\text{sub}(c)$ 求和（兄弟子树交集为空，故兄弟耦合为 $0$）；父连杆 $\text{link}(j) \not\subset \text{sub}(c)$，故父连杆受力不进入 $\frac{\partial E}{\partial q_c}$。
+        <strong>为什么用积分形式？</strong>对于任意刚性连杆 $\Omega_{0, k}$，只需在初始化时通过离散曲面积分或体积分（如三角网格散度定理）一次性算出该连杆的总质量 $m_k = \int_{\Omega_{0, k}} dm(X)$、质心一阶矩 $\int_{\Omega_{0, k}} X\, dm(X)$ 与二阶矩（转动惯量）即可，运行期无需对连杆内部逐点求和。同时，父节点 $M_{jj}$ 叠加自身连杆与子子树 $\Omega_{\text{sub}(c)}$，父子耦合 $M_{jc}$ 只在交集 $\Omega_{\text{sub}(c)}$ 上积分（兄弟子树交集为空，耦合为 $0$）。
       </div>
     </div>
     <p>
-      将图示 3（父节点 $j=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推（$\text{sub}(2)$ 即连杆 2，总质量 $m_2$、质心相对关节 2 锚点向量 $r_c$、绕轴 $u_2^w$ 转动惯量 $I_{u_2} = \sum m_j \|u_2^w \times r_j\|^2$）：
+      将图示 3（父节点 $j=1$ 为移动副 $u_1$，子节点 $c=2$ 为经 $(R_{12}, t_{12})$ 安装的转动副 $u_2^w = R_{12} u_2$）代入上述单层递推——连杆 1 与连杆 2 的积分统计量分别为总质量 $m_1 = \int_{\Omega_{0,1}} dm(X)$、$m_2 = \int_{\Omega_{0,2}} dm(X)$、连杆 2 质心相对关节 2 锚点向量 $r_c = \frac{1}{m_2}\int_{\Omega_{0,2}} r(X)\, dm(X)$ 与绕轴 $u_2^w$ 的转动惯量 $I_{u_2} = \int_{\Omega_{0,2}} \|u_2^w \times r(X)\|^2 dm(X)$：
     </p>
     <div class="math-card">
       $$M_{11} = m_1 + m_2, \qquad M_{12} = M_{21} = m_2\,u_1^T(u_2^w \times r_c) = m_2\,(u_1 \times u_2^w)\cdot r_c, \qquad M_{22} = I_{u_2}$$
@@ -830,13 +829,13 @@ for k, v in OUT:
     </div>
 
     <p>
-      目标函数与单刚体子页 Detail 05 <strong>完全相同</strong>：$E(q) = \frac{1}{2\tilde{h}^2}\sum_i m_i\|x_i(q) - \tilde{x}_i\|^2 + U(x(q))$。
-      记每个质点的欧式残差梯度 $g_{x,i} \equiv \frac{\partial E}{\partial x_i}$、欧式刚度 $K_{x,i} \equiv \frac{\partial^2 E}{\partial x_i^2}$，记 $\text{sub}(j)$ 为关节 $j$ 的整棵下游子树。
+      目标函数在 Rest Shape $\Omega_0 = \bigsqcup_k \Omega_{0, k}$ 上写成积分形式：$E(q) = \int_{\Omega_0} e\big(x(q;\, X)\big)\, dm(X)$，其中 $e(x) = \frac{1}{2\tilde{h}^2}\|x - \tilde{x}(X)\|^2 + u(x)$。
+      记单位质量的欧式残差梯度 $g_x(X) \equiv \nabla_x e(x)$、欧式刚度 $K_x(X) \equiv \nabla_x^2 e(x)$，并记 $\Omega_{\text{sub}(j)} \subset \Omega_0$ 为关节 $j$ 的下游子树区域。
     </p>
 
     <h3>① Gradient $\nabla_q E(q) \in \mathbb{R}^d$：按子树向上汇总的投影</h3>
     <p>
-      抽象形式依然是 $\nabla_q E = \sum_i J_i^T g_{x,i}$。程序无需显式拼出矩阵 $J$，只需<strong>从叶到根扫一遍树（$O(N)$ 反向拉回）</strong>，把子树残差合力 $F_{\text{sub}(j)} = \sum_{i\in\text{sub}(j)} g_{x,i}$ 与合力矩 $\tau_{\text{sub}(j)} = \sum_{i\in\text{sub}(j)} (x_i - o_j)\times g_{x,i}$ 投影到每个关节的运动方向即可：
+      抽象形式为 $\nabla_q E = \int_{\Omega_0} J(q;\, X)^T g_x(X)\, dm(X)$。程序无需显式拼出矩阵 $J$，只需<strong>从叶到根扫一遍树（$O(N)$ 反向拉回）</strong>，把子树残差合力 $F_{\text{sub}(j)} = \int_{\Omega_{\text{sub}(j)}} g_x(X)\, dm(X)$ 与合力矩 $\tau_{\text{sub}(j)} = \int_{\Omega_{\text{sub}(j)}} \big(x(q;\, X) - o_j\big)\times g_x(X)\, dm(X)$ 投影到每个关节的运动方向即可：
     </p>
     <div class="table-wrap">
       <table>
@@ -853,7 +852,7 @@ for k, v in OUT:
 
     <h3>② Hessian $H(q) = H_{\text{GN}} + H_{\text{geo}} \in \mathbb{R}^{d\times d}$：两块同构的树状稀疏矩阵</h3>
     <div class="math-card highlight">
-      $$H(q) = \underbrace{\sum_i J_i^T K_{x,i} J_i}_{H_{\text{GN}}} \;+\; \underbrace{\sum_i \left(\frac{\partial J_i}{\partial q}\right)^T g_{x,i}}_{H_{\text{geo}}}$$
+      $$H(q) = \underbrace{\int_{\Omega_0} J^T K_x J\, dm(X)}_{H_{\text{GN}}} \;+\; \underbrace{\int_{\Omega_0} \left(\frac{\partial J}{\partial q}\right)^T g_x\, dm(X)}_{H_{\text{geo}}}$$
     </div>
     <p>
       先看宏观结构——以<strong>浮基双臂机器人</strong>（根自由副 + 左臂 3 关节 + 右臂 3 关节）为例，无论是 $H_{\text{GN}}$ 还是 $H_{\text{geo}}$，矩阵都严格呈现<strong>分支诱导稀疏（Branch-Induced Sparsity）</strong>：
@@ -898,9 +897,9 @@ for k, v in OUT:
       再看每个非零块 $(a, b)$ 的具体内容（设 $a \preceq b$，即 $a$ 是 $b$ 的祖先或 $a = b$）：
     </p>
     <ul>
-      <li><strong>$H_{\text{GN}}$ 块（永远对称半正定）</strong>：$(H_{\text{GN}})_{ab} = \sum_{i\in\text{sub}(b)} J_{i,a}^T K_{x,i} J_{i,b}$。当只有惯性项（$K_{x,i}=\frac{m_i}{\tilde{h}^2}I_3$）时，$H_{\text{GN}} = \frac{1}{\tilde{h}^2} M(q)$ 就是缩放后的树状质量矩阵。</li>
-      <li><strong>$H_{\text{geo}}$ 块（3 条极简规则，与单刚体完全统一）</strong>：记 $r_{ib} = x_i - o_b$，定义下游子树 $b$ 的 $3\times 3$ 残差张量
-        $$\mathcal{G}_b \equiv \sum_{i \in \text{sub}(b)} \Big(r_{ib}\, g_{x,i}^T - (g_{x,i}\cdot r_{ib}) I_3\Big)$$
+      <li><strong>$H_{\text{GN}}$ 块（永远对称半正定）</strong>：$(H_{\text{GN}})_{ab} = \int_{\Omega_{\text{sub}(b)}} J_a^T K_x J_b\, dm(X)$。当只有惯性项（$K_x = \frac{1}{\tilde{h}^2}I_3$）时，$H_{\text{GN}} = \frac{1}{\tilde{h}^2} M(q)$ 即缩放后的树状质量矩阵。</li>
+      <li><strong>$H_{\text{geo}}$ 块（3 条极简规则，与单刚体完全统一）</strong>：记 $r_b(X) = x(q;\, X) - o_b$，定义下游子树 $b$ 的 $3\times 3$ 残差张量
+        $$\mathcal{G}_b \equiv \int_{\Omega_{\text{sub}(b)}} \Big(r_b(X)\, g_x(X)^T - \big(g_x(X)\cdot r_b(X)\big) I_3\Big)\, dm(X)$$
         则对任意祖先-子孙对 $a \preceq b$，$(H_{\text{geo}})_{ab} = (H_{\text{geo}})_{ba}^T$ 只有 3 种情况：
       </li>
     </ul>
@@ -911,14 +910,14 @@ for k, v in OUT:
           <tr><th>上游祖先 $a$</th><th>下游子孙 $b$（含 $a=b$）</th><th>精确几何刚度块 $(H_{\text{geo}})_{ab}$</th><th>几何直觉</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>移动副</strong>（或自由副平移）</td><td>任意关节 $b$</td><td><strong>$0$</strong></td><td>动上游平移不改变任何下游轴向 $u_b$ 或相对向量 $r_{ib}$</td></tr>
+          <tr><td><strong>移动副</strong>（或自由副平移）</td><td>任意关节 $b$</td><td><strong>$0$</strong></td><td>动上游平移不改变任何下游轴向 $u_b$ 或相对向量 $r_b(X)$</td></tr>
           <tr><td><strong>转动副</strong>（轴 $u_a$）</td><td><strong>移动副</strong>（轴 $u_b$）</td><td>$(u_a \times u_b)^T F_{\text{sub}(b)}$</td><td>上游旋转改变了下游滑动轴方向：$\frac{\partial u_b}{\partial q_a} = u_a \times u_b$</td></tr>
-          <tr><td><strong>转动副</strong>（轴 $u_a$）</td><td><strong>转动副</strong>（轴 $u_b$）</td><td>$u_a^T\, \mathcal{G}_b\, u_b$</td><td>上游旋转带着下游 $J_{i,b}$ 刚性转：$\frac{\partial J_{i,b}}{\partial q_a} = u_a\times(u_b\times r_{ib})$</td></tr>
+          <tr><td><strong>转动副</strong>（轴 $u_a$）</td><td><strong>转动副</strong>（轴 $u_b$）</td><td>$u_a^T\, \mathcal{G}_b\, u_b$</td><td>上游旋转带着下游 $J_b$ 刚性转：$\frac{\partial J_b}{\partial q_a} = u_a\times(u_b\times r_b)$</td></tr>
         </tbody>
       </table>
     </div>
     <p style="font-size:14px; color:var(--ink-muted);">
-      注：当根部是 6 维自由副且取 $a=b=\text{root}$ 时，把 $u_a, u_b$ 换为 $I_3$ 并取对称部分 $\frac{1}{2}(\mathcal{G}_{\text{root}} + \mathcal{G}_{\text{root}}^T)$，立刻退化为单刚体子页 Detail 05 的 $H_{\text{geo}}^{\text{rot}} = \sum(\frac{g_i r_i^T + r_i g_i^T}{2} - (g_i\cdot r_i)I_3)$！
+      注：当根部是 6 维自由副且取 $a=b=\text{root}$ 时，把 $u_a, u_b$ 换为 $I_3$ 并取对称部分 $\frac{1}{2}(\mathcal{G}_{\text{root}} + \mathcal{G}_{\text{root}}^T)$，退化为单刚体子页 Detail 05 的 $H_{\text{geo}}^{\text{rot}}$。
     </p>
 
     <div class="sympy-card collapsed" id="sympy-tree-hess">
