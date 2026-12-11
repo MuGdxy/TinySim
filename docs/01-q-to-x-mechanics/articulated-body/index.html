@@ -103,6 +103,13 @@
         </tbody>
       </table>
     </div>
+    <p>
+      其中，绕任意单位轴 $u = [u_x, u_y, u_z]^T$（$\|u\| = 1$）旋转 $\theta$ 的旋转矩阵 $\operatorname{Rot}(u, \theta)$ 由反对称矩阵 $[u]_\times$（满足 $[u]_\times y = u \times y$）的矩阵指数完整给出：
+    </p>
+    <div class="math-card">
+      $$[u]_\times = \begin{bmatrix} 0 & -u_z & u_y \\ u_z & 0 & -u_x \\ -u_y & u_x & 0 \end{bmatrix}$$
+      $$\operatorname{Rot}(u, \theta) = \exp(\theta\,[u]_\times) = \sum_{k=0}^{\infty}\frac{(\theta\,[u]_\times)^k}{k!} = I_3 + \sin\theta\,[u]_\times + (1 - \cos\theta)\,[u]_\times^2$$
+    </div>
 
     <div class="demo-card">
       <div class="demo-header">
