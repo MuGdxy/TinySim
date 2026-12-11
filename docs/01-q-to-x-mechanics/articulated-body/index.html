@@ -11,7 +11,7 @@
   <script defer src="../../vendor/katex/auto-render.min.js"></script>
   <script defer data-manual src="../../vendor/prism/prism-core.min.js"></script>
   <script defer src="../../vendor/prism/prism-python.min.js"></script>
-  <script defer src="detail.js?v=4"></script>
+  <script defer src="detail.js?v=5"></script>
   <script defer src="../sympy-runner.js"></script>
 </head>
 <body>
@@ -297,10 +297,10 @@
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">3D 图示 1</span> ① 移动副 + 固定副（$\phi_{\text{pris}} \circ \phi_{\text{fixed}, 2}$）</div>
-        <div class="demo-hint">调节滑移 $s$ 与固定副 $(R_{12}, t_{12})$，观察安装座随滑块整体平动、固定副不增 $J$ 的列</div>
+        <div class="demo-hint">调节滑移 $s$ 与固定副完整 3D 位姿（平移 $t_{12}$ + 旋转 $R_{12}$），观察安装座随滑块整体平动、固定副不增 $J$ 的列</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:320px; cursor:grab;">
+        <div class="canvas-wrap" style="height:370px; cursor:grab;">
           <canvas id="ad-m1"></canvas>
         </div>
         <div class="controls-panel">
@@ -312,13 +312,35 @@
             <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm1-vq1">0.30</span></div>
             <input type="range" id="adm1-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm1-vt">0.70</span></div>
-            <input type="range" id="adm1-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          <div class="sub-heading">固定副 3D 平移 $t_{12} = (t_x, t_y, t_z)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$t_x$</span><span class="control-val" id="adm1-vtx">0.65</span></div>
+              <input type="range" id="adm1-tx" min="-0.9" max="0.9" step="0.05" value="0.65">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_y$</span><span class="control-val" id="adm1-vty">0.20</span></div>
+              <input type="range" id="adm1-ty" min="-0.9" max="0.9" step="0.05" value="0.20">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_z$</span><span class="control-val" id="adm1-vtz">0.25</span></div>
+              <input type="range" id="adm1-tz" min="-0.9" max="0.9" step="0.05" value="0.25">
+            </div>
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm1-vr">0.55</span></div>
-            <input type="range" id="adm1-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          <div class="sub-heading">固定副 3D 旋转 $R_{12}(\alpha, \beta, \gamma)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$\alpha$</span><span class="control-val" id="adm1-vrx">0.50</span></div>
+              <input type="range" id="adm1-rx" min="-1.57" max="1.57" step="0.05" value="0.50">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\beta$</span><span class="control-val" id="adm1-vry">-0.35</span></div>
+              <input type="range" id="adm1-ry" min="-1.57" max="1.57" step="0.05" value="-0.35">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\gamma$</span><span class="control-val" id="adm1-vrz">0.25</span></div>
+              <input type="range" id="adm1-rz" min="-1.57" max="1.57" step="0.05" value="0.25">
+            </div>
           </div>
           <div class="readout" id="adm1-readout"></div>
         </div>
@@ -329,10 +351,10 @@
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">3D 图示 2</span> ② 固定副 + 转动副（$\phi_{\text{fixed}, 2} \circ \phi_{\text{rev}}$）</div>
-        <div class="demo-hint">调节安装偏置 $t_{12}$、倾角 $R_{12}$ 与转角 $\theta$，观察固定副如何把局部转轴 $u_2$ 旋成世界轴 $u_2^w = R_{12} u_2$</div>
+        <div class="demo-hint">调节固定副 3D 平移 $t_{12}$、3D 旋转 $R_{12}$ 与转角 $\theta$，观察固定副如何把局部转轴 $u_2$ 旋成任意 3D 世界轴 $u_2^w = R_{12} u_2$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:320px; cursor:grab;">
+        <div class="canvas-wrap" style="height:370px; cursor:grab;">
           <canvas id="ad-m2"></canvas>
         </div>
         <div class="controls-panel">
@@ -340,13 +362,35 @@
             $$x = \phi_{\text{fixed}, 2}\big(\phi_{\text{rev}}(\theta;\, X)\big)$$
             $$J = \begin{bmatrix} R_{12}\,(u_2 \times r_{\text{local}}) \end{bmatrix} = \begin{bmatrix} u_2^w \times r \end{bmatrix}$$
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm2-vt">0.70</span></div>
-            <input type="range" id="adm2-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          <div class="sub-heading">固定副 3D 平移 $t_{12} = (t_x, t_y, t_z)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$t_x$</span><span class="control-val" id="adm2-vtx">0.65</span></div>
+              <input type="range" id="adm2-tx" min="-0.9" max="0.9" step="0.05" value="0.65">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_y$</span><span class="control-val" id="adm2-vty">0.20</span></div>
+              <input type="range" id="adm2-ty" min="-0.9" max="0.9" step="0.05" value="0.20">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_z$</span><span class="control-val" id="adm2-vtz">0.25</span></div>
+              <input type="range" id="adm2-tz" min="-0.9" max="0.9" step="0.05" value="0.25">
+            </div>
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm2-vr">0.55</span></div>
-            <input type="range" id="adm2-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          <div class="sub-heading">固定副 3D 旋转 $R_{12}(\alpha, \beta, \gamma)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$\alpha$</span><span class="control-val" id="adm2-vrx">0.50</span></div>
+              <input type="range" id="adm2-rx" min="-1.57" max="1.57" step="0.05" value="0.50">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\beta$</span><span class="control-val" id="adm2-vry">-0.35</span></div>
+              <input type="range" id="adm2-ry" min="-1.57" max="1.57" step="0.05" value="-0.35">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\gamma$</span><span class="control-val" id="adm2-vrz">0.25</span></div>
+              <input type="range" id="adm2-rz" min="-1.57" max="1.57" step="0.05" value="0.25">
+            </div>
           </div>
           <div class="control-row">
             <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm2-vq2">0.65</span></div>
@@ -361,10 +405,10 @@
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">3D 图示 3</span> ③ 移动副 + 固定副 + 转动副（完整 2 自由度嵌套）</div>
-        <div class="demo-hint">同时调节全部 4 个参数，观察两列雅可比 $J^{(2)}_{:,1} = u_1$ 与 $J^{(2)}_{:,2} = u_2^w \times r$</div>
+        <div class="demo-hint">同时调节 $s$、固定副 3D 平移 $t_{12}$ 与 3D 旋转 $R_{12}$ 以及 $\theta$，观察两列雅可比 $J^{(2)}_{:,1} = u_1$ 与 $J^{(2)}_{:,2} = u_2^w \times r$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:355px; cursor:grab;">
+        <div class="canvas-wrap" style="height:405px; cursor:grab;">
           <canvas id="ad-m3"></canvas>
         </div>
         <div class="controls-panel">
@@ -376,13 +420,35 @@
             <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm3-vq1">0.30</span></div>
             <input type="range" id="adm3-q1" min="-1.0" max="1.0" step="0.05" value="0.30">
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm3-vt">0.70</span></div>
-            <input type="range" id="adm3-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          <div class="sub-heading">固定副 3D 平移 $t_{12} = (t_x, t_y, t_z)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$t_x$</span><span class="control-val" id="adm3-vtx">0.65</span></div>
+              <input type="range" id="adm3-tx" min="-0.9" max="0.9" step="0.05" value="0.65">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_y$</span><span class="control-val" id="adm3-vty">0.20</span></div>
+              <input type="range" id="adm3-ty" min="-0.9" max="0.9" step="0.05" value="0.20">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_z$</span><span class="control-val" id="adm3-vtz">0.25</span></div>
+              <input type="range" id="adm3-tz" min="-0.9" max="0.9" step="0.05" value="0.25">
+            </div>
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm3-vr">0.55</span></div>
-            <input type="range" id="adm3-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          <div class="sub-heading">固定副 3D 旋转 $R_{12}(\alpha, \beta, \gamma)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$\alpha$</span><span class="control-val" id="adm3-vrx">0.50</span></div>
+              <input type="range" id="adm3-rx" min="-1.57" max="1.57" step="0.05" value="0.50">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\beta$</span><span class="control-val" id="adm3-vry">-0.35</span></div>
+              <input type="range" id="adm3-ry" min="-1.57" max="1.57" step="0.05" value="-0.35">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\gamma$</span><span class="control-val" id="adm3-vrz">0.25</span></div>
+              <input type="range" id="adm3-rz" min="-1.57" max="1.57" step="0.05" value="0.25">
+            </div>
           </div>
           <div class="control-row">
             <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm3-vq2">0.65</span></div>
@@ -397,10 +463,10 @@
     <div class="demo-card">
       <div class="demo-header">
         <div class="demo-title"><span class="demo-badge">3D 图示 4</span> ④ 反向组合：转动副 + 固定副 + 移动副</div>
-        <div class="demo-hint">对比调换上下游顺序：偏置 $t_{12}$ 拉长上游旋转臂 $r^{(2)} = R_1 z$，且 $R_1 R_{12}$ 旋转下游滑移轴 $u_2^w$</div>
+        <div class="demo-hint">对比调换上下游顺序：3D 偏置 $t_{12}$ 决定上游旋转臂 $r^{(2)} = R_1 z$，且 $R_1 R_{12}$ 旋转下游滑移轴 $u_2^w$</div>
       </div>
       <div class="demo-body">
-        <div class="canvas-wrap" style="height:355px; cursor:grab;">
+        <div class="canvas-wrap" style="height:405px; cursor:grab;">
           <canvas id="ad-m4"></canvas>
         </div>
         <div class="controls-panel">
@@ -412,13 +478,35 @@
             <div class="control-label"><span>转动副转角 $\theta$</span><span class="control-val" id="adm4-vq1">0.35</span></div>
             <input type="range" id="adm4-q1" min="-1.0" max="1.0" step="0.05" value="0.35">
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副偏置 $\|t_{12}\|$</span><span class="control-val" id="adm4-vt">0.70</span></div>
-            <input type="range" id="adm4-t" min="0.0" max="1.0" step="0.05" value="0.70">
+          <div class="sub-heading">固定副 3D 平移 $t_{12} = (t_x, t_y, t_z)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$t_x$</span><span class="control-val" id="adm4-vtx">0.65</span></div>
+              <input type="range" id="adm4-tx" min="-0.9" max="0.9" step="0.05" value="0.65">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_y$</span><span class="control-val" id="adm4-vty">0.20</span></div>
+              <input type="range" id="adm4-ty" min="-0.9" max="0.9" step="0.05" value="0.20">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$t_z$</span><span class="control-val" id="adm4-vtz">0.25</span></div>
+              <input type="range" id="adm4-tz" min="-0.9" max="0.9" step="0.05" value="0.25">
+            </div>
           </div>
-          <div class="control-row">
-            <div class="control-label"><span>固定副倾角 $\alpha_{12}$（$R_{12}$）</span><span class="control-val" id="adm4-vr">0.55</span></div>
-            <input type="range" id="adm4-r" min="-1.2" max="1.2" step="0.05" value="0.55">
+          <div class="sub-heading">固定副 3D 旋转 $R_{12}(\alpha, \beta, \gamma)$</div>
+          <div class="slider-grid-3">
+            <div class="control-row">
+              <div class="control-label"><span>$\alpha$</span><span class="control-val" id="adm4-vrx">0.50</span></div>
+              <input type="range" id="adm4-rx" min="-1.57" max="1.57" step="0.05" value="0.50">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\beta$</span><span class="control-val" id="adm4-vry">-0.35</span></div>
+              <input type="range" id="adm4-ry" min="-1.57" max="1.57" step="0.05" value="-0.35">
+            </div>
+            <div class="control-row">
+              <div class="control-label"><span>$\gamma$</span><span class="control-val" id="adm4-vrz">0.25</span></div>
+              <input type="range" id="adm4-rz" min="-1.57" max="1.57" step="0.05" value="0.25">
+            </div>
           </div>
           <div class="control-row">
             <div class="control-label"><span>移动副滑移 $s$</span><span class="control-val" id="adm4-vq2">0.55</span></div>

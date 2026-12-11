@@ -962,37 +962,62 @@ function initADPR() {
 //   pfr : Prismatic + Fixed + Revolute (#ad-m3, adm3-*)
 //   rfp : Revolute + Fixed + Prismatic (#ad-m4, adm4-*)
 // ============================================================
+function basisFromX(dir) {
+  const ex = vUnit(dir);
+  const ref = Math.abs(ex[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const ez = vUnit(vCross(ex, ref));
+  const ey = vCross(ez, ex);
+  return [
+    [ex[0], ey[0], ez[0]],
+    [ex[1], ey[1], ez[1]],
+    [ex[2], ey[2], ez[2]],
+  ];
+}
+
 function initMountCard({ mode, canvasId, prefix }) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const sq1 = document.getElementById(`${prefix}-q1`), vq1 = document.getElementById(`${prefix}-vq1`);
-  const st  = document.getElementById(`${prefix}-t`),  vt  = document.getElementById(`${prefix}-vt`);
-  const sr  = document.getElementById(`${prefix}-r`),  vr  = document.getElementById(`${prefix}-vr`);
+  const stx = document.getElementById(`${prefix}-tx`), vtx = document.getElementById(`${prefix}-vtx`);
+  const sty = document.getElementById(`${prefix}-ty`), vty = document.getElementById(`${prefix}-vty`);
+  const stz = document.getElementById(`${prefix}-tz`), vtz = document.getElementById(`${prefix}-vtz`);
+  const srx = document.getElementById(`${prefix}-rx`), vrx = document.getElementById(`${prefix}-vrx`);
+  const sry = document.getElementById(`${prefix}-ry`), vry = document.getElementById(`${prefix}-vry`);
+  const srz = document.getElementById(`${prefix}-rz`), vrz = document.getElementById(`${prefix}-vrz`);
   const sq2 = document.getElementById(`${prefix}-q2`), vq2 = document.getElementById(`${prefix}-vq2`);
   const readout = document.getElementById(`${prefix}-readout`);
-  const cam = { yaw: 0.58, pitch: 0.34, dist: 5.1 };
+  const cam = { yaw: 0.58, pitch: 0.34, dist: 5.2 };
 
-  [sq1, st, sr, sq2].filter(Boolean).forEach(el => el.addEventListener('input', render));
+  [sq1, stx, sty, stz, srx, sry, srz, sq2].filter(Boolean).forEach(el => el.addEventListener('input', render));
   attachOrbit(canvas, cam, render);
 
   function render() {
     const q1 = sq1 ? parseFloat(sq1.value) : 0;
-    const tLen = st ? parseFloat(st.value) : 0.7;
-    const tilt = sr ? parseFloat(sr.value) : 0.55;
+    const tx = stx ? parseFloat(stx.value) : 0.65;
+    const ty = sty ? parseFloat(sty.value) : 0.20;
+    const tz = stz ? parseFloat(stz.value) : 0.25;
+    const ax = srx ? parseFloat(srx.value) : 0.50;
+    const by = sry ? parseFloat(sry.value) : -0.35;
+    const gz = srz ? parseFloat(srz.value) : 0.25;
     const q2 = sq2 ? parseFloat(sq2.value) : 0;
     if (vq1) vq1.textContent = q1.toFixed(2);
-    if (vt)  vt.textContent  = tLen.toFixed(2);
-    if (vr)  vr.textContent  = tilt.toFixed(2);
+    if (vtx) vtx.textContent = tx.toFixed(2);
+    if (vty) vty.textContent = ty.toFixed(2);
+    if (vtz) vtz.textContent = tz.toFixed(2);
+    if (vrx) vrx.textContent = ax.toFixed(2);
+    if (vry) vry.textContent = by.toFixed(2);
+    if (vrz) vrz.textContent = gz.toFixed(2);
     if (vq2) vq2.textContent = q2.toFixed(2);
 
-    const t12 = [tLen, 0.22 * tLen, 0];
-    const R12 = rotAxis([1, 0, 0], tilt);
+    // Full 3D fixed joint: 3D translation t12 + 3D rotation R12 = Rz(γ) Ry(β) Rx(α)
+    const t12 = [tx, ty, tz];
+    const R12 = matMul(rotAxis([0, 0, 1], gz), matMul(rotAxis([0, 1, 0], by), rotAxis([1, 0, 0], ax)));
     const T_fixed = { R: R12, t: t12 };
 
     const { ctx, w, h } = setupCanvas(canvas);
     ctx.clearRect(0, 0, w, h);
-    const proj = makeProjector(w, h, cam, 0.35, 0.57);
-    drawFloor3D(ctx, proj, -0.82, 1.5, 0.75);
+    const proj = makeProjector(w, h, cam, 0.34, 0.56);
+    drawFloor3D(ctx, proj, -0.85, 1.5, 0.75);
     drawFrame3D(ctx, proj, tfIdentity(), 0.28, 0.35);
 
     let T1, T_j2_anchor, T2, u1 = null, u2_local = null, u2_w = null, xPt, o1, o2, J1 = null, J2 = null;
@@ -1050,12 +1075,12 @@ function initMountCard({ mode, canvasId, prefix }) {
     }
 
     const link1Mid = vScale(vAdd(o1, o2), 0.5);
-    const link1Len = vNorm(vSub(o2, o1));
+    const link1Dir = vSub(o2, o1);
+    const link1Len = vNorm(link1Dir);
     const link1Fill = mode === 'fr' ? 'rgba(130,140,161,0.14)' : 'rgba(37,99,235,0.14)';
     const link1Stroke = mode === 'fr' ? C_MUTE : C_Q;
     if (link1Len > 0.04) {
-      const link1Rot = matMul(T1.R, rotAxis([0, 0, 1], Math.atan2(0.22, 1)));
-      drawBox3D(ctx, proj, link1Mid, link1Rot, [link1Len * 0.5, 0.08, 0.11], link1Fill, link1Stroke);
+      drawBox3D(ctx, proj, link1Mid, basisFromX(link1Dir), [link1Len * 0.5, 0.075, 0.095], link1Fill, link1Stroke);
     } else {
       drawBox3D(ctx, proj, o1, T1.R, [0.14, 0.10, 0.14], link1Fill, link1Stroke);
     }
